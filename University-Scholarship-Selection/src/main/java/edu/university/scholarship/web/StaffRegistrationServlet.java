@@ -21,7 +21,6 @@ import java.util.Locale;
 public class StaffRegistrationServlet extends HttpServlet {
     // Demo fallback if STAFF_INVITE_CODE is not set as an environment variable.
     private static final String DEMO_INVITE_CODE = "qwerty123";
-    private static final String NAME_PATTERN = "[\\p{L}][\\p{L} .'-]{1,119}";
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -57,7 +56,7 @@ public class StaffRegistrationServlet extends HttpServlet {
         }
 
         // 4. Validate name, email, password, and password confirmation.
-        if (name.length() < 2 || name.length() > 120 || !name.matches(NAME_PATTERN)) {
+        if (!Web.validFullName(name)) {
             redirectWithError(request, response, "Enter a valid full name between 2 and 120 characters.");
             return;
         }

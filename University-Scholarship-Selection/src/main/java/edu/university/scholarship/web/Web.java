@@ -61,6 +61,13 @@ public final class Web {
         return email.length() <= 254 && EMAIL_PATTERN.matcher(email).matches();
     }
 
+    public static boolean validFullName(String name) {
+        return name != null
+                && name.length() >= 2
+                && name.length() <= 120
+                && name.matches("[\\p{L}][\\p{L} .'-]{1,119}");
+    }
+
     // Checks password length and required character types: uppercase, lowercase, digit, and symbol.
     public static boolean validPassword(String password) {
         if (password == null) {

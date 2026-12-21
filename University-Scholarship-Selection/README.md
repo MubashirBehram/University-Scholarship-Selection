@@ -69,6 +69,8 @@ Open the project folder in NetBeans using **File > Open Project**. NetBeans uses
 
 Use the staff registration page and the demo invitation code `qwerty123` to create the first staff account. Set `STAFF_INVITE_CODE` to a private value before sharing the app or using it outside a local demonstration. Passwords are stored using PBKDF2; login sessions are staff-only.
 
+Staff registration requires a 2-120 character name containing letters and common name punctuation, and a 12-128 character password containing uppercase and lowercase letters, a number, and a symbol.
+
 ## Current features
 
 The application includes:

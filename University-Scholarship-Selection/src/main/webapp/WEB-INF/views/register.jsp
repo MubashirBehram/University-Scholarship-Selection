@@ -10,7 +10,7 @@
     <ul class="check-list">
       <li>A private invitation code is required</li>
       <li>Use a university work email</li>
-      <li>Choose a unique password with upper/lowercase letters, a number, and a symbol</li>
+      <li>Use 12-128 characters with uppercase and lowercase letters, a number, and a symbol</li>
     </ul>
   </div>
   <div class="form-card">
@@ -22,7 +22,9 @@
     <form method="post" action="${pageContext.request.contextPath}/register">
       <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
       <label for="fullName">Full name</label>
-      <input id="fullName" name="fullName" type="text" autocomplete="name" minlength="2" maxlength="120" required>
+      <input id="fullName" name="fullName" type="text" autocomplete="name" minlength="2" maxlength="120"
+             pattern="[\p{L}][\p{L} .'-]{1,119}"
+             title="Enter a 2-120 character name using letters, spaces, hyphens, apostrophes, or periods." required>
       <label for="email">Work email</label>
       <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
       <div class="form-row">
