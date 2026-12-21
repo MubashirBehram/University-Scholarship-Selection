@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="UniversityScholarshipSelection" default="war" basedir=".">
+    <property name="src.dir" value="src/main/java"/>
+    <property name="test.src.dir" value="src/test/java"/>
+    <property name="resources.dir" value="src/main/resources"/>
+    <property name="web.dir" value="src/main/webapp"/>
+    <property name="build.dir" value="build"/>
+    <property name="classes.dir" value="${build.dir}/classes"/>
+    <property name="test.classes.dir" value="${build.dir}/test-classes"/>
+    <property name="dist.dir" value="dist"/>
+    <property name="test.lib.dir" value="test-lib"/>
+    <property name="war.name" value="scholarship-selection.war"/>
+    <property name="java.release" value="17"/>
+
+    <path id="compile.classpath">
+        <fileset dir="lib" includes="*.jar"/>
+    </path>
+
+    <path id="test.classpath">
+        <pathelement location="${classes.dir}"/>
+        <pathelement location="${test.classes.dir}"/>
+        <path refid="compile.classpath"/>
+        <fileset dir="${test.lib.dir}" includes="*.jar"/>
+    </path>
+
+    <target name="clean">
+        <delete dir="${build.dir}"/>
+        <delete dir="${dist.dir}"/>
+    </target>
+
+    <target name="compile">
+        <mkdir dir="${classes.dir}"/>
+        <javac srcdir="${src.dir}" destdir="${classes.dir}"
+               release="${java.release}"
+               includeantruntime="false" encoding="UTF-8"
+               classpathref="compile.classpath"/>
+        <copy todir="${classes.dir}">
+            <fileset dir="${resources.dir}"/>
+        </copy>
+    </target>
+
+    <target name="war" depends="compile">
+        <mkdir dir="${dist.dir}"/>
+        <war destfile="${dist.dir}/${war.name}" webxml="${web.dir}/WEB-INF/web.xml">
+            <fileset dir="${web.dir}">
+                <exclude name="WEB-INF/web.xml"/>
+            </fileset>
+            <classes dir="${classes.dir}"/>
+            <lib dir="lib"/>
+        </war>
+    </target>
+
+    <target name="test-compile" depends="compile">
+        <mkdir dir="${test.classes.dir}"/>
+        <javac srcdir="${test.src.dir}" destdir="${test.classes.dir}"
+               release="${java.release}"
+               includeantruntime="false" encoding="UTF-8"
+               classpathref="test.classpath"/>
+    </target>
+
+    <target name="test" depends="test-compile">
+        <java classname="org.junit.runner.JUnitCore" fork="true" failonerror="true">
+            <classpath refid="test.classpath"/>
+            <arg value="edu.university.scholarship.workflow.TopNPerBatchStrategyTest"/>
+            <arg value="edu.university.scholarship.web.PasswordValidationTest"/>
+        </java>
+    </target>
+
+    <target name="help">
+        <echo>Run "ant clean war" to build the WAR file in dist.</echo>
+        <echo>Run "ant test" to compile and execute the JUnit tests.</echo>
+        <echo>This milestone contains the instructor-required 40 percent scope.</echo>
+    </target>
+</project>

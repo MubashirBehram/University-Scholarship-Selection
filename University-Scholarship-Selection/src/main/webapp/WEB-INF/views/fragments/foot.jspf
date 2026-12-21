@@ -1,0 +1,7 @@
+</main>
+<footer class="site-footer">
+  <span>University Scholarship Selection &amp; Notification System</span>
+  <a href="${pageContext.request.contextPath}/contact">Contact the scholarship office</a>
+</footer>
+</body>
+</html>

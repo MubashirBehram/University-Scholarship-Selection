@@ -1,0 +1,9 @@
+target/
+build/
+dist/
+.idea/
+.vscode/
+*.iml
+.env
+nbproject/private/
+/nbproject/

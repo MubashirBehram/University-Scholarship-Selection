@@ -1,0 +1,36 @@
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="University scholarship candidate ranking and student record management">
+  <title><c:out value="${pageTitle}" default="University Scholarship Office"/></title>
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/site.css?v=faq-socket">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="${pageContext.request.contextPath}/">
+    <span class="brand-mark">U</span>
+    <span>Scholarship Office<small>Records &amp; selection</small></span>
+  </a>
+  <nav aria-label="Main navigation">
+    <a href="${pageContext.request.contextPath}/">Home</a>
+    <a href="${pageContext.request.contextPath}/chatbot">FAQ assistant</a>
+    <a href="${pageContext.request.contextPath}/contact">Contact</a>
+    <c:choose>
+      <c:when test="${not empty sessionScope.staffId}">
+        <a href="${pageContext.request.contextPath}/staff/dashboard">Staff dashboard</a>
+        <a href="${pageContext.request.contextPath}/staff/records">Manage records</a>
+        <form class="nav-form" method="post" action="${pageContext.request.contextPath}/logout">
+          <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
+          <button class="nav-link" type="submit">Sign out</button>
+        </form>
+      </c:when>
+      <c:otherwise>
+        <a href="${pageContext.request.contextPath}/login">Staff sign in</a>
+      </c:otherwise>
+    </c:choose>
+  </nav>
+</header>
+<main class="page-shell">
