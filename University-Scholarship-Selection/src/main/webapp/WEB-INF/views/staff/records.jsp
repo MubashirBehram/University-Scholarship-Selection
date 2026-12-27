@@ -86,5 +86,33 @@
       <button class="button primary full-width" type="submit">Save scholarship rule</button>
     </form>
   </article>
+
+  <article class="form-card">
+    <span class="eyebrow">Academic structure</span>
+    <h2>Add batch</h2>
+    <p class="muted">Create a new student batch (for example, BSSE-2026) so results and rules can use it.</p>
+    <form method="post" action="${pageContext.request.contextPath}/staff/records">
+      <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
+      <input type="hidden" name="action" value="add-batch">
+      <label for="batchName">Batch name</label>
+      <input id="batchName" name="batchName" type="text" minlength="2" maxlength="80" placeholder="e.g. BSSE-2026" required>
+      <label for="programName">Program name</label>
+      <input id="programName" name="programName" type="text" minlength="2" maxlength="120" placeholder="e.g. BS Software Engineering" required>
+      <button class="button primary full-width" type="submit">Add batch</button>
+    </form>
+  </article>
+
+  <article class="form-card">
+    <span class="eyebrow">Semester cycle</span>
+    <h2>Add result period</h2>
+    <p class="muted">Create a new IMPORTED result period (for example, 2026-FALL) for upcoming results.</p>
+    <form method="post" action="${pageContext.request.contextPath}/staff/records">
+      <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
+      <input type="hidden" name="action" value="add-period">
+      <label for="newPeriodCode">Period code</label>
+      <input id="newPeriodCode" name="periodCode" type="text" minlength="2" maxlength="32" placeholder="e.g. 2026-FALL" required>
+      <button class="button primary full-width" type="submit">Add result period</button>
+    </form>
+  </article>
 </section>
 <%@ include file="../fragments/foot.jspf" %>

@@ -46,35 +46,41 @@ public class StaffRegistrationServlet extends HttpServlet {
         String confirmation = request.getParameter("confirmPassword");
         String invite = request.getParameter("inviteCode");
 
-        // 3. Check invitation code.
+        // 3. Validate fields strictly in top-to-bottom order and show the error below the first invalid field.
+        if (!Web.validFullName(name)) {
+            request.setAttribute("fullNameError",
+                    "Enter a valid full name (2-120 letters, spaces, hyphens, apostrophes, or periods).");
+            showRegisterPage(request, response, name, email);
+            return;
+        }
+        if (!Web.validStaffEmail(email)) {
+            request.setAttribute("emailError",
+                    "Work email must be at least 12 characters and a valid email address.");
+            showRegisterPage(request, response, name, email);
+            return;
+        }
+        if (!Web.validPassword(password)) {
+            request.setAttribute("passwordError",
+                    "Password must be 12-128 characters with uppercase and lowercase letters, a number, and a symbol.");
+            showRegisterPage(request, response, name, email);
+            return;
+        }
+        if (confirmation == null || !password.equals(confirmation)) {
+            request.setAttribute("confirmPasswordError", "Password and confirmation password do not match.");
+            showRegisterPage(request, response, name, email);
+            return;
+        }
+
         String expectedInvite = getExpectedInviteCode();
         if (invite == null || !MessageDigest.isEqual(
                 expectedInvite.getBytes(StandardCharsets.UTF_8),
                 invite.getBytes(StandardCharsets.UTF_8))) {
-            redirectWithError(request, response, "The staff invitation code is invalid.");
+            request.setAttribute("inviteCodeError", "The staff invitation code is invalid.");
+            showRegisterPage(request, response, name, email);
             return;
         }
 
-        // 4. Validate name, email, password, and password confirmation.
-        if (!Web.validFullName(name)) {
-            redirectWithError(request, response, "Enter a valid full name between 2 and 120 characters.");
-            return;
-        }
-        if (!Web.validEmail(email)) {
-            redirectWithError(request, response, "Enter a valid work email address.");
-            return;
-        }
-        if (!Web.validPassword(password)) {
-            redirectWithError(request, response,
-                    "Password must be 12-128 characters with uppercase and lowercase letters, a number, and a symbol.");
-            return;
-        }
-        if (!password.equals(confirmation)) {
-            redirectWithError(request, response, "Password and confirmation password do not match.");
-            return;
-        }
-
-        // 5. Hash the password and insert the new staff user into MariaDB.
+        // 4. Hash the password and insert the new staff user into the database.
         String sql = "INSERT INTO staff_users (full_name, email, password_hash) VALUES (?, ?, ?)";
         char[] passwordChars = password.toCharArray();
         try (Connection connection = Db.getConnection();
@@ -88,7 +94,8 @@ public class StaffRegistrationServlet extends HttpServlet {
             response.sendRedirect(request.getContextPath() + "/login");
         } catch (SQLException ex) {
             if ("23000".equals(ex.getSQLState())) {
-                redirectWithError(request, response, "An account already exists for that email address.");
+                request.setAttribute("emailError", "An account already exists for that email address.");
+                showRegisterPage(request, response, name, email);
                 return;
             }
             throw new ServletException("Unable to create the staff account. Check the database configuration.", ex);
@@ -108,9 +115,11 @@ public class StaffRegistrationServlet extends HttpServlet {
         return code;
     }
 
-    private void redirectWithError(HttpServletRequest request, HttpServletResponse response, String message)
-            throws IOException {
-        Web.flash(request, "error", message);
-        response.sendRedirect(request.getContextPath() + "/register");
+    private void showRegisterPage(HttpServletRequest request, HttpServletResponse response,
+            String name, String email) throws ServletException, IOException {
+        request.setAttribute("csrfToken", Web.csrfToken(request.getSession()));
+        request.setAttribute("fullNameValue", name);
+        request.setAttribute("emailValue", email);
+        request.getRequestDispatcher("/WEB-INF/views/register.jsp").forward(request, response);
     }
 }

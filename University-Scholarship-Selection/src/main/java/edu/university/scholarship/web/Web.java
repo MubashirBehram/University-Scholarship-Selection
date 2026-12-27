@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
 
 // Shared helper methods used by the servlets for forms, validation, sessions, and CSRF protection.
 public final class Web {
-    // Password rules (easy to change here if your instructor asks)
+    // Username/email and password rules (easy to change here if your instructor asks)
+    public static final int MIN_STAFF_EMAIL_LENGTH = 12;
     public static final int MIN_PASSWORD_LENGTH = 12;
     public static final int MAX_PASSWORD_LENGTH = 128;
 
@@ -58,7 +59,12 @@ public final class Web {
     }
 
     public static boolean validEmail(String email) {
-        return email.length() <= 254 && EMAIL_PATTERN.matcher(email).matches();
+        return email != null && email.length() <= 254 && EMAIL_PATTERN.matcher(email).matches();
+    }
+
+    // Staff login/sign-up email must be at least 12 characters and a valid email address.
+    public static boolean validStaffEmail(String email) {
+        return validEmail(email) && email.length() >= MIN_STAFF_EMAIL_LENGTH;
     }
 
     public static boolean validFullName(String name) {

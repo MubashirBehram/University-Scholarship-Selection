@@ -15,7 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// Loads the staff dashboard summary counts and rankable result periods (/staff/dashboard).
+// Loads the staff dashboard summary counts, rankable periods, and recent selection runs (/staff/dashboard).
 @WebServlet("/staff/dashboard")
 public class StaffDashboardServlet extends HttpServlet {
 
@@ -31,6 +31,9 @@ public class StaffDashboardServlet extends HttpServlet {
 
             // Load IMPORTED result periods so staff can click Rank.
             request.setAttribute("resultPeriods", findImportedPeriods(connection));
+
+            // Load recent selection runs so staff can reopen and confirm them.
+            request.setAttribute("selectionRuns", findSelectionRuns(connection));
         } catch (Exception ex) {
             throw new ServletException("Unable to load the staff dashboard. Check the database and schema.", ex);
         }
@@ -62,5 +65,27 @@ public class StaffDashboardServlet extends HttpServlet {
             }
         }
         return periods;
+    }
+
+    private List<Map<String, Object>> findSelectionRuns(Connection connection) throws Exception {
+        List<Map<String, Object>> runs = new ArrayList<>();
+        String sql = "SELECT r.run_id, r.period_code, r.status, r.created_at, COUNT(c.candidate_id) AS candidate_count "
+                + "FROM selection_runs r "
+                + "LEFT JOIN candidates c ON c.run_id = r.run_id "
+                + "GROUP BY r.run_id, r.period_code, r.status, r.created_at "
+                + "ORDER BY r.run_id DESC LIMIT 10";
+        try (PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet result = statement.executeQuery()) {
+            while (result.next()) {
+                Map<String, Object> run = new LinkedHashMap<>();
+                run.put("run_id", result.getLong("run_id"));
+                run.put("period_code", result.getString("period_code"));
+                run.put("status", result.getString("status"));
+                run.put("created_at", result.getTimestamp("created_at"));
+                run.put("candidate_count", result.getInt("candidate_count"));
+                runs.add(run);
+            }
+        }
+        return runs;
     }
 }

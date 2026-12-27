@@ -48,24 +48,19 @@ public class AuthServlet extends HttpServlet {
             return;
         }
 
-        // 3. Validate email and password fields (errors are shown under each field in login.jsp).
+        // 3. Validate fields strictly in order: check work email first, then password.
         String email = Web.parameter(request, "email").toLowerCase(Locale.ROOT);
         String password = request.getParameter("password");
 
-        boolean hasError = false;
-        if (!Web.validEmail(email)) {
-            request.setAttribute("emailError", "Enter a valid email address.");
-            hasError = true;
+        if (!Web.validStaffEmail(email)) {
+            request.setAttribute("emailError",
+                    "Work email must be at least 12 characters and a valid email address.");
+            showLoginPage(request, response, email);
+            return;
         }
-        if (password == null || password.isBlank()) {
-            request.setAttribute("passwordError", "Enter your password.");
-            hasError = true;
-        } else if (password.length() > Web.MAX_PASSWORD_LENGTH) {
-            request.setAttribute("passwordError", "Password must be 128 characters or fewer.");
-            hasError = true;
-        }
-
-        if (hasError) {
+        if (!Web.validPassword(password)) {
+            request.setAttribute("passwordError",
+                    "Password must be 12-128 characters with uppercase and lowercase letters, a number, and a symbol.");
             showLoginPage(request, response, email);
             return;
         }

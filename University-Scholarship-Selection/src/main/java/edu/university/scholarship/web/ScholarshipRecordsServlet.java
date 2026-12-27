@@ -51,6 +51,10 @@ public class ScholarshipRecordsServlet extends HttpServlet {
                 addStudentResult(request);
             } else if ("save-rule".equals(action)) {
                 saveRule(request);
+            } else if ("add-batch".equals(action)) {
+                addBatch(request);
+            } else if ("add-period".equals(action)) {
+                addPeriod(request);
             } else {
                 throw new IllegalArgumentException("Choose a valid records action.");
             }
@@ -110,6 +114,23 @@ public class ScholarshipRecordsServlet extends HttpServlet {
         BigDecimal minimumGpa = parseGpa(Web.parameter(request, "minimumGpa"), "Minimum GPA");
 
         recordsDao.saveScholarshipRule(batchId, periodCode, slots, minimumGpa);
+    }
+
+    private void addBatch(HttpServletRequest request) throws SQLException {
+        String batchName = Web.parameter(request, "batchName");
+        String programName = Web.parameter(request, "programName");
+        if (!batchName.matches("[A-Za-z0-9][A-Za-z0-9._-]{1,79}")) {
+            throw new IllegalArgumentException("Batch name must be 2-80 letters, numbers, or hyphens.");
+        }
+        if (programName.length() < 2 || programName.length() > 120) {
+            throw new IllegalArgumentException("Program name must be 2-120 characters.");
+        }
+        recordsDao.addBatch(batchName, programName);
+    }
+
+    private void addPeriod(HttpServletRequest request) throws SQLException {
+        String periodCode = parsePeriodCode(request);
+        recordsDao.addPeriod(periodCode);
     }
 
     private long parsePositiveLong(String value, String fieldName) {

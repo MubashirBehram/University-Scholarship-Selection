@@ -91,8 +91,10 @@ public final class ScholarshipRecordsDao {
                 requireBatch(connection, batchId);
                 requireImportedPeriod(connection, periodCode);
 
-                // Step 1: Insert the student row.
-                String studentSql = "INSERT INTO students (student_id, batch_id, full_name, email) VALUES (?, ?, ?, ?)";
+                // Step 1: Insert the student row, or update their info if they already exist.
+                String studentSql = "INSERT INTO students (student_id, batch_id, full_name, email) "
+                        + "VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE "
+                        + "batch_id = VALUES(batch_id), full_name = VALUES(full_name), email = VALUES(email)";
                 try (PreparedStatement statement = connection.prepareStatement(studentSql)) {
                     statement.setString(1, studentId);
                     statement.setLong(2, batchId);
@@ -101,8 +103,9 @@ public final class ScholarshipRecordsDao {
                     statement.executeUpdate();
                 }
 
-                // Step 2: Insert that student's GPA for the chosen period.
-                String resultSql = "INSERT INTO student_results (student_id, period_code, gpa) VALUES (?, ?, ?)";
+                // Step 2: Insert or update that student's GPA for the chosen period.
+                String resultSql = "INSERT INTO student_results (student_id, period_code, gpa) VALUES (?, ?, ?) "
+                        + "ON DUPLICATE KEY UPDATE gpa = VALUES(gpa)";
                 try (PreparedStatement statement = connection.prepareStatement(resultSql)) {
                     statement.setString(1, studentId);
                     statement.setString(2, periodCode);
@@ -143,6 +146,25 @@ public final class ScholarshipRecordsDao {
                 rollback(connection, ex);
                 throw ex;
             }
+        }
+    }
+
+    public void addBatch(String batchName, String programName) throws SQLException {
+        String sql = "INSERT INTO batches (batch_name, program_name) VALUES (?, ?)";
+        try (Connection connection = Db.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, batchName);
+            statement.setString(2, programName);
+            statement.executeUpdate();
+        }
+    }
+
+    public void addPeriod(String periodCode) throws SQLException {
+        String sql = "INSERT INTO result_periods (period_code, status) VALUES (?, 'IMPORTED')";
+        try (Connection connection = Db.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, periodCode);
+            statement.executeUpdate();
         }
     }
 

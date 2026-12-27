@@ -6,9 +6,9 @@
   <div>
     <span class="eyebrow">Scholarship administration</span>
     <h1>Staff dashboard</h1>
-    <p>Welcome, <strong><c:out value="${sessionScope.staffName}"/></strong>. Manage scholarship records and candidate selection from here.</p>
+    <p>Welcome, <strong><c:out value="${sessionScope.staffName}"/></strong>. Manage scholarship records, confirm awards, and prepare payment checks.</p>
   </div>
-  <a class="button secondary" href="${pageContext.request.contextPath}/contact">Contact support</a>
+  <a class="button secondary" href="${pageContext.request.contextPath}/staff/checks">Payment checks</a>
 </section>
 <p class="dashboard-section"><a class="button primary" href="${pageContext.request.contextPath}/staff/records">Manage student results and scholarship rules</a></p>
 
@@ -43,6 +43,44 @@
         <span class="muted">Status: <c:out value="${period.status}"/></span>
       </form>
     </c:forEach>
+    <c:if test="${empty resultPeriods}">
+      <p class="muted">No imported result periods are waiting to be ranked.</p>
+    </c:if>
+  </div>
+</section>
+
+<section class="dashboard-section">
+  <div class="section-heading compact">
+    <span class="eyebrow">Selection history</span>
+    <h2>Saved selection runs</h2>
+    <p>Open any selection run to review candidates, resolve cutoff ties, or confirm scholarship awards.</p>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Run ID</th><th>Period</th><th>Candidates</th><th>Status</th><th>Created</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        <c:forEach var="run" items="${selectionRuns}">
+          <tr>
+            <td>#<c:out value="${run.run_id}"/></td>
+            <td><c:out value="${run.period_code}"/></td>
+            <td><c:out value="${run.candidate_count}"/></td>
+            <td>
+              <c:choose>
+                <c:when test="${run.status == 'CONFIRMED'}"><span class="status-pill success">Confirmed</span></c:when>
+                <c:otherwise><span class="status-pill pending">Review pending</span></c:otherwise>
+              </c:choose>
+            </td>
+            <td><c:out value="${run.created_at}"/></td>
+            <td><a class="table-link" href="${pageContext.request.contextPath}/staff/candidates?runId=${run.run_id}">Open run</a></td>
+          </tr>
+        </c:forEach>
+        <c:if test="${empty selectionRuns}">
+          <tr><td colspan="6" class="empty-cell">No selection runs have been created yet.</td></tr>
+        </c:if>
+      </tbody>
+    </table>
   </div>
 </section>
 <%@ include file="../fragments/foot.jspf" %>

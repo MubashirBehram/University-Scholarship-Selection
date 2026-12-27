@@ -97,6 +97,7 @@ public class CandidateRankingServlet extends HttpServlet {
 
                 long runId = insertRun(connection, periodCode, staffId);
                 insertCandidates(connection, runId, ranked);
+                insertMissingRuleExceptions(connection, runId, periodCode, studentsByBatch, rules);
 
                 connection.commit();
                 return runId;
@@ -192,6 +193,30 @@ public class CandidateRankingServlet extends HttpServlet {
                 statement.addBatch();
             }
             statement.executeBatch();
+        }
+    }
+
+    // Records an exception row if a batch has student results in this period but no scholarship rule.
+    private void insertMissingRuleExceptions(Connection connection, long runId, String periodCode,
+            Map<Long, List<RankedStudent>> studentsByBatch, Map<Long, BatchRule> rules) throws SQLException {
+        String sql = "INSERT INTO selection_exceptions (run_id, batch_id, reason) VALUES (?, ?, ?)";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            boolean hasRows = false;
+            for (Map.Entry<Long, List<RankedStudent>> entry : studentsByBatch.entrySet()) {
+                long batchId = entry.getKey();
+                if (!rules.containsKey(batchId) && !entry.getValue().isEmpty()) {
+                    String batchName = entry.getValue().get(0).batchName();
+                    statement.setLong(1, runId);
+                    statement.setLong(2, batchId);
+                    statement.setString(3,
+                            "No scholarship rule is configured for batch " + batchName + " in " + periodCode + ".");
+                    statement.addBatch();
+                    hasRows = true;
+                }
+            }
+            if (hasRows) {
+                statement.executeBatch();
+            }
         }
     }
 

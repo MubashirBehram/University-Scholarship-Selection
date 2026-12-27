@@ -30,4 +30,11 @@ public class PasswordValidationTest {
     public void rejectsPasswordWithoutSymbol() {
         assertFalse(Web.validPassword("Scholarship12"));
     }
+
+    @Test
+    public void enforcesMinimumStaffEmailLength() {
+        assertTrue(Web.validStaffEmail("staff@uni.edu"));
+        assertFalse(Web.validStaffEmail("a@b.co"));
+        assertFalse(Web.validStaffEmail("not-an-email"));
+    }
 }
