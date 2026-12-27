@@ -23,7 +23,7 @@
       <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
 
       <label for="fullName">Full name</label>
-      <input id="fullName" name="fullName" type="text" autocomplete="name" minlength="2" maxlength="120"
+      <input id="fullName" name="fullName" type="text" autocomplete="name" minlength="12" maxlength="120"
              value="<c:out value='${fullNameValue}'/>" aria-invalid="${not empty fullNameError}"
              <c:if test="${not empty fullNameError}">aria-describedby="fullName-error"</c:if> required>
       <c:if test="${not empty fullNameError}">

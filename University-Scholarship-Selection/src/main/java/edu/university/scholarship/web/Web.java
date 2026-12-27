@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
 
 // Shared helper methods used by the servlets for forms, validation, sessions, and CSRF protection.
 public final class Web {
-    // Username/email and password rules (easy to change here if your instructor asks)
+    // Username/full-name, email, and password rules (easy to change here if your instructor asks)
+    public static final int MIN_FULL_NAME_LENGTH = 12;
     public static final int MIN_STAFF_EMAIL_LENGTH = 12;
     public static final int MIN_PASSWORD_LENGTH = 12;
     public static final int MAX_PASSWORD_LENGTH = 128;
@@ -69,9 +70,9 @@ public final class Web {
 
     public static boolean validFullName(String name) {
         return name != null
-                && name.length() >= 2
+                && name.length() >= MIN_FULL_NAME_LENGTH
                 && name.length() <= 120
-                && name.matches("[\\p{L}][\\p{L} .'-]{1,119}");
+                && name.matches("[\\p{L}][\\p{L} .'-]{11,119}");
     }
 
     // Checks password length and required character types: uppercase, lowercase, digit, and symbol.

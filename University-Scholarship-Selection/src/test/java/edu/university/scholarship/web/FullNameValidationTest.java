@@ -8,20 +8,21 @@ import org.junit.Test;
 public class FullNameValidationTest {
     @Test
     public void acceptsNamesWithLettersAndCommonPunctuation() {
-        assertTrue(Web.validFullName("Ayesha Demo"));
+        assertTrue(Web.validFullName("Ayesha Behram"));
         assertTrue(Web.validFullName("Amina O'Neil"));
-        assertTrue(Web.validFullName("Élodie Test"));
+        assertTrue(Web.validFullName("Élodie Martin"));
     }
 
     @Test
     public void rejectsNamesThatContainNumbersOrOnlyDigits() {
-        assertFalse(Web.validFullName("12"));
-        assertFalse(Web.validFullName("Ayesha2"));
+        assertFalse(Web.validFullName("123456789012"));
+        assertFalse(Web.validFullName("Ayesha Behram2"));
     }
 
     @Test
     public void rejectsNamesOutsideAllowedLength() {
-        assertFalse(Web.validFullName("A"));
+        assertFalse(Web.validFullName("Short Name"));
+        assertFalse(Web.validFullName("aa"));
         assertFalse(Web.validFullName("A".repeat(121)));
     }
 }

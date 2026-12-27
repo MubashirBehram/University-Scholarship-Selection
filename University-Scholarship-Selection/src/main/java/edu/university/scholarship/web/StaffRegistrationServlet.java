@@ -49,7 +49,7 @@ public class StaffRegistrationServlet extends HttpServlet {
         // 3. Validate fields strictly in top-to-bottom order and show the error below the first invalid field.
         if (!Web.validFullName(name)) {
             request.setAttribute("fullNameError",
-                    "Enter a valid full name (2-120 letters, spaces, hyphens, apostrophes, or periods).");
+                    "Full name must be at least 12 characters (letters, spaces, hyphens, apostrophes, or periods).");
             showRegisterPage(request, response, name, email);
             return;
         }
