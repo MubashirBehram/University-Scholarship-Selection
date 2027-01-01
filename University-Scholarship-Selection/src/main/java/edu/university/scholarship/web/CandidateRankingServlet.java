@@ -2,6 +2,7 @@ package edu.university.scholarship.web;
 
 import edu.university.scholarship.config.Db;
 import edu.university.scholarship.workflow.RankedStudent;
+import edu.university.scholarship.workflow.ScholarshipSelectionStrategy;
 import edu.university.scholarship.workflow.TopNPerBatchStrategy;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -30,7 +31,7 @@ public class CandidateRankingServlet extends HttpServlet {
     private static final Pattern PERIOD_CODE = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,31}");
 
     // Strategy pattern: swap this class if you want a different ranking rule.
-    private final TopNPerBatchStrategy strategy = new TopNPerBatchStrategy();
+    private final ScholarshipSelectionStrategy strategy = new TopNPerBatchStrategy();
 
     // Holds the scholarship rule (slots + minimum GPA) for one batch.
     private static final class BatchRule {
