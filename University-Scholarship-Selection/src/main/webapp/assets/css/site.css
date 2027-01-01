@@ -893,6 +893,19 @@ summary:focus-visible {
   padding: 14px;
 }
 
+@media (max-width: 1080px) {
+  /* The signed-in menu is too long for one row, so it moves below the logo and wraps. */
+  .site-header:has(.nav-form) {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .site-header:has(.nav-form) nav {
+    flex-wrap: wrap;
+    gap: 10px 22px;
+  }
+}
+
 @media (max-width: 1040px) {
   .records-layout {
     grid-template-columns: minmax(0, 1fr);
