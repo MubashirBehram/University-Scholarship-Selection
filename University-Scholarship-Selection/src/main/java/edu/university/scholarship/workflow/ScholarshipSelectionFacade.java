@@ -8,8 +8,10 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -21,16 +23,18 @@ public final class ScholarshipSelectionFacade {
 
     private final List<SelectionObserver> observers;
     private final Executor background;
+    private final int waitSeconds;
 
     // "background" runs the notifications on another thread, so staff do not wait for the mail server.
     public ScholarshipSelectionFacade(Executor background) {
-        this(background, List.of(new EmailNotificationService()));
+        this(background, List.of(new EmailNotificationService()), readWaitSeconds());
     }
 
-    // Lets unit tests supply their own observers.
-    ScholarshipSelectionFacade(Executor background, List<SelectionObserver> observers) {
+    // Lets unit tests supply their own observers and waiting time.
+    ScholarshipSelectionFacade(Executor background, List<SelectionObserver> observers, int waitSeconds) {
         this.background = background;
         this.observers = observers;
+        this.waitSeconds = waitSeconds;
     }
 
     // Confirms staff decisions for a selection run, releases the period, and creates pending checks.
@@ -130,6 +134,7 @@ public final class ScholarshipSelectionFacade {
     // Queues one background task per observer. The award is already saved, so a failed notification is
     // logged and never undoes it.
     void notifyObservers(Consumer<SelectionObserver> notification) {
+        CountDownLatch unfinished = new CountDownLatch(observers.size());
         for (SelectionObserver observer : observers) {
             try {
                 background.execute(() -> {
@@ -137,12 +142,28 @@ public final class ScholarshipSelectionFacade {
                         notification.accept(observer);
                     } catch (RuntimeException ex) {
                         LOGGER.log(Level.WARNING, "A notification failed.", ex);
+                    } finally {
+                        unfinished.countDown();
                     }
                 });
             } catch (RejectedExecutionException ex) {
+                unfinished.countDown();
                 LOGGER.log(Level.WARNING, "A notification was skipped because the server is stopping.", ex);
             }
         }
+        try {
+            // With 0 seconds this returns at once. Tasks that are still running carry on.
+            unfinished.await(waitSeconds, TimeUnit.SECONDS);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    // The online host can pause the app between requests, which would stall the email thread.
+    // start-tomcat-container.sh sets EMAIL_WAIT_SECONDS there, so the request waits for the emails.
+    private static int readWaitSeconds() {
+        String value = System.getenv("EMAIL_WAIT_SECONDS");
+        return value != null && value.matches("\\d{1,2}") ? Integer.parseInt(value) : 0;
     }
 
     // Deletes a ranked list that has not been confirmed, so records can be corrected and ranked again.

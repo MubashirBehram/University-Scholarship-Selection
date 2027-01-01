@@ -26,7 +26,7 @@ Each marking criterion, where it is in the code, how to show it, and questions y
 
 ## 4. Unit testing
 
-- **Files:** `src/test/java`. Run `ant test` and it should say `OK (46 tests)`.
+- **Files:** `src/test/java`. Run `ant test` and it should say `OK (47 tests)`.
 - **Unit or functional test?** A unit test checks one class alone. A functional test uses the running application. The test case document has both.
 - **A bug the tests found:** every last-place winner was marked as tied. See `TopNPerBatchStrategyTest.doesNotReportATieWhenOnlyOneStudentIsAtTheCutoff`.
 
@@ -50,6 +50,8 @@ Each marking criterion, where it is in the code, how to show it, and questions y
 
 - **Files:** `Dockerfile`, `scripts/start-tomcat-container.sh`. Steps are in `README.md`.
 - **What is a WAR file?** The packaged web application that Tomcat runs.
+- **Live site:** https://university-scholarship-selection.vercel.app. Vercel builds the Dockerfile and runs Tomcat. TiDB Cloud holds the database.
+- **Why does the online version wait for emails?** Vercel can pause the app between requests, which would stall the email thread. `EMAIL_WAIT_SECONDS` makes the request wait up to 25 seconds. On your own computer it does not wait.
 - **Where are passwords kept?** In environment variables on the host, never in the code.
 
 ## 8. Validation and exceptions

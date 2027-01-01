@@ -57,6 +57,23 @@ public class BackgroundNotificationTest {
         facade(run -> { }).notifyObservers(observer -> observer.onAwardsConfirmed(7));
     }
 
+    @Test
+    public void waitsForTheObserverWhenAWaitingTimeIsSet() {
+        AtomicReference<Long> received = new AtomicReference<>();
+        RunListener slow = run -> {
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            }
+            received.set(run);
+        };
+        new ScholarshipSelectionFacade(background, List.of(slow), 5)
+                .notifyObservers(observer -> observer.onAwardsConfirmed(7));
+
+        assertEquals(Long.valueOf(7), received.get());
+    }
+
     // SelectionObserver has two methods. This short form covers the one these tests use.
     private interface RunListener extends SelectionObserver {
         @Override
@@ -65,6 +82,6 @@ public class BackgroundNotificationTest {
     }
 
     private ScholarshipSelectionFacade facade(RunListener... observers) {
-        return new ScholarshipSelectionFacade(background, List.of(observers));
+        return new ScholarshipSelectionFacade(background, List.of(observers), 0);
     }
 }

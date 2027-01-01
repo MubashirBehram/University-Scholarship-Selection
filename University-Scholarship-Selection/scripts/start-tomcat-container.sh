@@ -11,6 +11,9 @@ if [ "$STAFF_INVITE_CODE" = "qwerty123" ]; then
     exit 1
 fi
 
+# The host can pause the app between requests, so wait for emails before answering.
+export EMAIL_WAIT_SECONDS="${EMAIL_WAIT_SECONDS:-25}"
+
 http_port="${PORT:-80}"
 case "$http_port" in
     *[!0-9]*|'')

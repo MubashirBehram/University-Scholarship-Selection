@@ -49,19 +49,22 @@ The generated file is `dist\scholarship-selection.war`. Copy it into Tomcat's `w
 
 Open the project folder in VS Code and run **Scholarship Portal: Build and Run** from the Tasks menu (`Ctrl+Shift+B`). It builds the WAR, copies it to Tomcat, and opens the portal at `http://localhost:8081/scholarship-selection/`. Use **Scholarship Portal: Stop** to stop Tomcat. The launcher defaults to `C:\Users\<your-user>\Tools\apache-tomcat-10.1.34`; set `CATALINA_HOME` if Tomcat is installed elsewhere.
 
-### Host it online (Render and TiDB Cloud)
+### Host it online (Vercel and TiDB Cloud)
 
-Render runs the `Dockerfile`, and TiDB Cloud Starter supplies a MySQL-compatible database. Both had free plans on 1 January 2027. The functional tests pass on MariaDB 10.4 and on a local TiDB 8.5.1 server. Check the main pages again after deploying.
+Live site: https://university-scholarship-selection.vercel.app
 
-1. Create a free TiDB Cloud Starter instance (MySQL compatible). In its SQL editor, run `schema.sql`, then `demo-data.sql`.
-2. Open [Deploy to Render](https://render.com/deploy?repo=https://github.com/MubashirBehram/University-Scholarship-Selection/tree/fix/award-bugs-and-crud) and sign in. Render reads `render.yaml` from the repository root, which selects Docker, the free plan, and the right folder. If the link does not open the branch, choose **New > Blueprint** in Render, then pick this repository and the `fix/award-bugs-and-crud` branch.
-3. Render asks for four values. The database values come from TiDB's **Connect** window:
+Vercel builds the `Dockerfile` and runs it as a container. TiDB Cloud Starter supplies the MySQL-compatible database. Every push to `main` publishes a new version. Other branches get a preview address.
+
+1. Create a free TiDB Cloud Starter instance (MySQL compatible). In its SQL editor, run `schema.sql`, then `demo-data.sql`. For a database made before January 2027, run `upgrade-2027.sql` instead.
+2. In Vercel, import the GitHub repository. Set **Root Directory** to `University-Scholarship-Selection` and choose the **Container** preset if Vercel does not detect the Dockerfile.
+3. Add these environment variables. The database values come from TiDB's **Connect** window:
    - `DB_URL`: `jdbc:mariadb://<host>:4000/university_scholarship?sslMode=verify-full`
    - `DB_USER` and `DB_PASSWORD`
    - `STAFF_INVITE_CODE`: a private code. The container refuses to start with the demo code.
-4. Deploy, then open the `onrender.com` address. The build also runs the unit tests and stops if one fails.
+   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM`, if award emails should be sent.
+4. Deploy. The build also runs the unit tests and stops if one fails.
 
-A free Render service sleeps after 15 minutes without visitors, and the next visit can take about a minute. Open the site a few minutes before a demonstration. Signing in again is needed after it sleeps. Use synthetic data only.
+The first visit after a quiet period takes a few seconds while the container starts. Signing in again may be needed after that. Use synthetic data only.
 
 ### Open in Apache NetBeans
 
@@ -86,7 +89,7 @@ The application includes:
 7. A fixed-answer FAQ assistant served through a localhost-only Java TCP socket server.
 8. A REST API at `/api`, with a test page at `/staff/api`.
 9. Ranking, award emails, and FAQ clients handled on background threads.
-10. 46 JUnit tests (`ant test`). Functional results are in the test case document.
+10. 47 JUnit tests (`ant test`). Functional results are in the test case document.
 
 Staff confirm awards once per result period, which releases the period and queues one payment check per winner. Winners are emailed through SMTP when `SMTP_HOST` is set, and every attempt is recorded in the `email_logs` table. The portal is staff-facing; students do not apply directly through it.
 
