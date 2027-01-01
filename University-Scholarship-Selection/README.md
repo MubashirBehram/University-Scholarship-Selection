@@ -51,16 +51,15 @@ Open the project folder in VS Code and run **Scholarship Portal: Build and Run**
 
 ### Host it online (Render and TiDB Cloud)
 
-Render runs the `Dockerfile`, and TiDB Cloud Starter supplies a MySQL-compatible database. Both had free plans on 1 January 2027. The app has been tested on MariaDB 10.4 but not yet on TiDB Cloud, so test every page after deploying.
+Render runs the `Dockerfile`, and TiDB Cloud Starter supplies a MySQL-compatible database. Both had free plans on 1 January 2027. The functional tests pass on MariaDB 10.4 and on a local TiDB 8.5.1 server. Check the main pages again after deploying.
 
 1. Create a free TiDB Cloud Starter instance (MySQL compatible). In its SQL editor, run `schema.sql`, then `demo-data.sql`.
-2. Push this project to GitHub.
-3. In Render, create a **Web Service** from the repository. Set **Root Directory** to `University-Scholarship-Selection`, **Language** to Docker, and choose the free instance.
-4. Add these environment variables, using the values from TiDB's **Connect** window:
+2. Open [Deploy to Render](https://render.com/deploy?repo=https://github.com/MubashirBehram/University-Scholarship-Selection/tree/fix/award-bugs-and-crud) and sign in. Render reads `render.yaml` from the repository root, which selects Docker, the free plan, and the right folder. If the link does not open the branch, choose **New > Blueprint** in Render, then pick this repository and the `fix/award-bugs-and-crud` branch.
+3. Render asks for four values. The database values come from TiDB's **Connect** window:
    - `DB_URL`: `jdbc:mariadb://<host>:4000/university_scholarship?sslMode=verify-full`
    - `DB_USER` and `DB_PASSWORD`
    - `STAFF_INVITE_CODE`: a private code. The container refuses to start with the demo code.
-5. Deploy, then open the `onrender.com` address. The build also runs the unit tests and stops if one fails.
+4. Deploy, then open the `onrender.com` address. The build also runs the unit tests and stops if one fails.
 
 A free Render service sleeps after 15 minutes without visitors, and the next visit can take about a minute. Open the site a few minutes before a demonstration. Signing in again is needed after it sleeps. Use synthetic data only.
 
