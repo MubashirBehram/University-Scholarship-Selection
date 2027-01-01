@@ -6,6 +6,7 @@ Each marking criterion, where it is in the code, how to show it, and questions y
 
 - **Files:** `config/Db.java` (connection), `config/ScholarshipRecordsDao.java` and `config/StaffUserDao.java` (SQL), `web/RecordsService.java` (validation), `schema.sql` (tables).
 - **Show:** Records page: add, edit, and delete a batch. Then refresh the table in phpMyAdmin.
+- **Student search:** `web/StudentLookupServlet.java` and `staff/student.jsp`. Type an ID on the dashboard. The servlet checks the ID, three DAO queries load the details, results, and scholarship history, and the JSP shows them. `LEFT JOIN` keeps a ranked student in the list even when there is no check or email yet.
 - **How do you prevent SQL injection?** Every value is bound with `PreparedStatement`, so input is never part of the SQL text.
 - **What is a transaction here for?** Adding a student writes to two tables. If the second insert fails, `rollback()` undoes the first.
 - **Why can't I delete a batch that has students?** A foreign key blocks it (error 1451). `Web.conflictMessage` turns that into a readable message.

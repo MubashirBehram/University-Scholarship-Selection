@@ -94,6 +94,33 @@ public final class ScholarshipRecordsDao {
         });
     }
 
+    // ---------- One student (the student search page) ----------
+
+    public Map<String, String> findStudentDetails(String studentId) throws SQLException {
+        return first(query("SELECT s.student_id, s.full_name, s.email, b.batch_name, b.program_name "
+                + "FROM students s JOIN batches b ON b.batch_id = s.batch_id "
+                + "WHERE s.student_id = ?", studentId));
+    }
+
+    public List<Map<String, String>> findResultsOfStudent(String studentId) throws SQLException {
+        return query("SELECT sr.period_code, sr.gpa, p.status AS period_status "
+                + "FROM student_results sr JOIN result_periods p ON p.period_code = sr.period_code "
+                + "WHERE sr.student_id = ? ORDER BY p.imported_at DESC, sr.period_code DESC", studentId);
+    }
+
+    // Every ranked list the student was on, with the decision, payment check, and emails.
+    // LEFT JOIN keeps the row when there is no check or email yet.
+    public List<Map<String, String>> findAwardsOfStudent(String studentId) throws SQLException {
+        return query("SELECT r.run_id, r.period_code, c.batch_rank, c.decision, pc.status AS check_status, "
+                + "aw.status AS award_email_status, cc.status AS collection_email_status "
+                + "FROM candidates c JOIN selection_runs r ON r.run_id = c.run_id "
+                + "LEFT JOIN payment_checks pc ON pc.candidate_id = c.candidate_id "
+                + "LEFT JOIN email_logs aw ON aw.candidate_id = c.candidate_id AND aw.email_type = 'AWARD' "
+                + "LEFT JOIN email_logs cc ON cc.candidate_id = c.candidate_id "
+                + "AND cc.email_type = 'CHECK_COLLECTION' "
+                + "WHERE c.student_id = ? ORDER BY r.run_id DESC", studentId);
+    }
+
     // ---------- Results ----------
 
     public List<Map<String, String>> findResults(String search) throws SQLException {

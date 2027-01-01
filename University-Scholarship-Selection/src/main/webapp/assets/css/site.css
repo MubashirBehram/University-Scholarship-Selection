@@ -813,6 +813,27 @@ tbody tr:last-child td {
   gap: 12px;
   max-width: 480px;
 }
+.search-bar .button {
+  flex-shrink: 0;
+}
+.dashboard-section > h2 + .table-wrap {
+  margin-top: 14px;
+}
+.detail-list {
+  display: grid;
+  gap: 18px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  margin: 18px 0 22px;
+}
+.detail-list dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.detail-list dd {
+  font-weight: 700;
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
 input[readonly] {
   background: #f0f3f1;
   color: #526258;

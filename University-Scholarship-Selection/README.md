@@ -92,6 +92,7 @@ The application includes:
 8. A REST API at `/api`, with a test page at `/staff/api`.
 9. Ranking, award emails, and FAQ clients handled on background threads.
 10. 47 JUnit tests (`ant test`). Functional results are in the test case document.
+11. Student search by ID, from the dashboard or by clicking an ID in Records.
 
 Staff confirm awards once per result period, which releases the period and queues one payment check per winner. Winners are emailed through SMTP when `SMTP_HOST` is set, and every attempt is recorded in the `email_logs` table. The portal is staff-facing; students do not apply directly through it.
 
@@ -130,6 +131,7 @@ For example, the FAQ page sends a question to `/faq-chat`. Tomcat calls `FaqChat
 | `/` | `HomeServlet` | Forwards the home-page request to `home.jsp`. |
 | `/login` and `/logout` | `AuthServlet` | Displays sign-in, checks submitted credentials, or ends the session. |
 | `/staff/records` | `ScholarshipRecordsServlet` | Lists, adds, edits, and deletes students, results, scholarship rules, batches, and result periods. |
+| `/staff/student` | `StudentLookupServlet` | Finds one student by ID and shows their details, results, and scholarship history. |
 | `/staff/ranking` | `CandidateRankingServlet` | Handles a ranking submission and saves the ranked candidates. |
 | `/staff/account` | `StaffAccountServlet` | Updates or deletes the signed-in staff account. |
 | `/api/*` | `ApiServlet` | REST API for the same records. |

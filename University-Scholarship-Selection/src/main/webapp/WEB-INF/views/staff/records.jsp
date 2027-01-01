@@ -51,7 +51,7 @@
             <tbody>
               <c:forEach var="row" items="${students}">
                 <tr>
-                  <td><strong><c:out value="${row.student_id}"/></strong></td>
+                  <td><a class="table-link" href="${pageContext.request.contextPath}/staff/student?id=<c:out value='${row.student_id}'/>"><c:out value="${row.student_id}"/></a></td>
                   <td><c:out value="${row.full_name}"/></td>
                   <td><c:out value="${row.email}"/></td>
                   <td><c:out value="${row.batch_name}"/></td>
@@ -72,7 +72,7 @@
             <tbody>
               <c:forEach var="row" items="${results}">
                 <tr>
-                  <td><strong><c:out value="${row.student_id}"/></strong></td>
+                  <td><a class="table-link" href="${pageContext.request.contextPath}/staff/student?id=<c:out value='${row.student_id}'/>"><c:out value="${row.student_id}"/></a></td>
                   <td><c:out value="${row.full_name}"/></td>
                   <td><c:out value="${row.batch_name}"/></td>
                   <td><c:out value="${row.period_code}"/></td>

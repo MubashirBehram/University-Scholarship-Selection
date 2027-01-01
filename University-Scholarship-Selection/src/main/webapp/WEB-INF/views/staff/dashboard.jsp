@@ -12,6 +12,14 @@
 </section>
 <p class="dashboard-section"><a class="button primary" href="${pageContext.request.contextPath}/staff/records">Manage student results and scholarship rules</a></p>
 
+<form class="search-bar" method="get" action="${pageContext.request.contextPath}/staff/student" role="search">
+  <label for="id">Find a student by ID</label>
+  <div>
+    <input id="id" name="id" type="search" maxlength="32" required>
+    <button class="button secondary" type="submit">Find student</button>
+  </div>
+</form>
+
 <c:if test="${not empty flashMessage}">
   <div class="notice ${flashType}" role="status"><c:out value="${flashMessage}"/></div>
 </c:if>
