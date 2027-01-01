@@ -10,18 +10,15 @@ import java.io.IOException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.util.Locale;
+import java.util.Map;
 
 // Displays and saves messages from the Contact Us page (/contact).
 @WebServlet("/contact")
 public class ContactServlet extends HttpServlet {
-    private static final String NAME_PATTERN = "[\\p{L}][\\p{L} .'-]{1,119}";
-
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
-        request.setAttribute("csrfToken", Web.csrfToken(request.getSession()));
-        Web.consumeFlash(request);
-        request.getRequestDispatcher("/WEB-INF/views/contact.jsp").forward(request, response);
+        showPage(request, response);
     }
 
     @Override
@@ -39,20 +36,20 @@ public class ContactServlet extends HttpServlet {
         String subject = Web.parameter(request, "subject");
         String message = Web.parameter(request, "message");
 
-        if (name.length() < 2 || name.length() > 120 || !name.matches(NAME_PATTERN)) {
-            redirectWithMessage(request, response, "error", "Enter a valid name between 2 and 120 characters.");
+        if (!Web.validName(name, 2)) {
+            showError(request, response, "Name must be 2-120 characters, using letters and single spaces only.");
             return;
         }
         if (!Web.validEmail(email)) {
-            redirectWithMessage(request, response, "error", "Enter a valid email address.");
+            showError(request, response, "Enter a valid email address.");
             return;
         }
         if (subject.length() < 3 || subject.length() > 160) {
-            redirectWithMessage(request, response, "error", "Subject must be between 3 and 160 characters.");
+            showError(request, response, "Subject must be between 3 and 160 characters.");
             return;
         }
         if (message.length() < 10 || message.length() > 3000) {
-            redirectWithMessage(request, response, "error", "Message must be between 10 and 3000 characters.");
+            showError(request, response, "Message must be between 10 and 3000 characters.");
             return;
         }
 
@@ -66,15 +63,29 @@ public class ContactServlet extends HttpServlet {
             statement.setString(4, message);
             statement.executeUpdate();
 
-            redirectWithMessage(request, response, "success", "Your message was sent to the scholarship office.");
+            Web.flash(request, "success", "Your message was sent to the scholarship office.");
+            response.sendRedirect(request.getContextPath() + "/contact");
         } catch (Exception ex) {
             throw new ServletException("Unable to save your message. Check the database configuration and try again.", ex);
         }
     }
 
-    private void redirectWithMessage(HttpServletRequest request, HttpServletResponse response,
-            String type, String message) throws IOException {
-        Web.flash(request, type, message);
-        response.sendRedirect(request.getContextPath() + "/contact");
+    // Shows the form again with the error and everything the visitor typed.
+    private void showError(HttpServletRequest request, HttpServletResponse response, String message)
+            throws ServletException, IOException {
+        request.setAttribute("form", Map.of(
+                "name", Web.parameter(request, "name"),
+                "email", Web.parameter(request, "email"),
+                "subject", Web.parameter(request, "subject"),
+                "message", Web.parameter(request, "message")));
+        Web.flash(request, "error", message);
+        showPage(request, response);
+    }
+
+    private void showPage(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        request.setAttribute("csrfToken", Web.csrfToken(request.getSession()));
+        Web.consumeFlash(request);
+        request.getRequestDispatcher("/WEB-INF/views/contact.jsp").forward(request, response);
     }
 }

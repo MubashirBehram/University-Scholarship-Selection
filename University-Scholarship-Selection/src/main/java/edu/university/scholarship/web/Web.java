@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpSession;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.sql.SQLException;
 import java.util.Base64;
 import java.util.regex.Pattern;
 
@@ -15,6 +16,20 @@ public final class Web {
     public static final int MIN_STAFF_EMAIL_LENGTH = 12;
     public static final int MIN_PASSWORD_LENGTH = 12;
     public static final int MAX_PASSWORD_LENGTH = 128;
+
+    // Messages shown when a rule is broken.
+    public static final String FULL_NAME_RULE =
+            "Full name must be 12-120 characters, using letters and single spaces only.";
+    public static final String USERNAME_RULE =
+            "Username must be 4-30 characters, using both letters and numbers and nothing else.";
+    public static final String STAFF_EMAIL_RULE =
+            "Work email must be at least 12 characters and a valid email address.";
+    public static final String PASSWORD_RULE =
+            "Password must be 12-128 characters with uppercase and lowercase letters, a number, and a symbol.";
+
+    // MariaDB and MySQL error numbers for the two conflicts that staff can cause.
+    public static final int DUPLICATE_VALUE = 1062;
+    public static final int RECORD_IN_USE = 1451;
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$");
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -36,12 +51,15 @@ public final class Web {
 
     // Checks that the hidden _csrf form value matches the session's token.
     public static boolean validCsrf(HttpServletRequest request) {
+        return csrfMatches(request, request.getParameter("_csrf"));
+    }
+
+    public static boolean csrfMatches(HttpServletRequest request, String actual) {
         HttpSession session = request.getSession(false);
         if (session == null) {
             return false;
         }
         String expected = (String) session.getAttribute("csrfToken");
-        String actual = request.getParameter("_csrf");
         if (expected == null || actual == null) {
             return false;
         }
@@ -68,11 +86,21 @@ public final class Web {
         return validEmail(email) && email.length() >= MIN_STAFF_EMAIL_LENGTH;
     }
 
-    public static boolean validFullName(String name) {
+    // Names may contain letters only, with single spaces between words.
+    public static boolean validName(String name, int minimumLength) {
         return name != null
-                && name.length() >= MIN_FULL_NAME_LENGTH
+                && name.length() >= minimumLength
                 && name.length() <= 120
-                && name.matches("[\\p{L}][\\p{L} .'-]{11,119}");
+                && name.matches("\\p{L}+( \\p{L}+)*");
+    }
+
+    public static boolean validFullName(String name) {
+        return validName(name, MIN_FULL_NAME_LENGTH);
+    }
+
+    // A username needs at least one letter and at least one number, and no other characters.
+    public static boolean validUsername(String username) {
+        return username != null && username.matches("(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]{4,30}");
     }
 
     // Checks password length and required character types: uppercase, lowercase, digit, and symbol.
@@ -133,7 +161,12 @@ public final class Web {
         session.removeAttribute("flashMessage");
     }
 
-    public static String context(HttpServletRequest request) {
-        return request.getContextPath();
+    // Explains a database conflict in plain words, or returns null if the error is something else.
+    public static String conflictMessage(SQLException ex) {
+        return switch (ex.getErrorCode()) {
+            case DUPLICATE_VALUE -> "That record already exists. Edit the existing record instead.";
+            case RECORD_IN_USE -> "Other records still use this one, so it cannot be changed or deleted.";
+            default -> null;
+        };
     }
 }

@@ -1,0 +1,21 @@
+<%-- Edit and Delete for one table row. Needs rowId, rowName, and locked. Delete asks for confirmation first. --%>
+<td class="row-actions">
+  <c:choose>
+    <c:when test="${locked}"><span class="table-sub">Released, read only</span></c:when>
+    <c:otherwise>
+      <a class="table-link" href="${recordsUrl}?view=${view}&amp;edit=<c:out value='${rowId}'/>#record-form"
+         aria-label="Edit <c:out value='${rowName}'/>">Edit</a>
+      <details class="confirm-delete">
+        <summary aria-label="Delete <c:out value='${rowName}'/>">Delete</summary>
+        <form method="post" action="${recordsUrl}">
+          <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
+          <input type="hidden" name="view" value="${view}">
+          <input type="hidden" name="action" value="delete">
+          <input type="hidden" name="delete_id" value="<c:out value='${rowId}'/>">
+          <p>Delete <c:out value="${rowName}"/>? This cannot be undone.</p>
+          <button class="button danger-button" type="submit">Delete permanently</button>
+        </form>
+      </details>
+    </c:otherwise>
+  </c:choose>
+</td>

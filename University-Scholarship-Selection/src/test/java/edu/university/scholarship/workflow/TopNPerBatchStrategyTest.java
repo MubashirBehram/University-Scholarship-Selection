@@ -56,6 +56,16 @@ public class TopNPerBatchStrategyTest {
         assertTrue(result.isEmpty());
     }
 
+    @Test
+    public void doesNotReportATieWhenOnlyOneStudentIsAtTheCutoff() {
+        List<RankedStudent> result = strategy.rank(
+                List.of(student("S1", "3.90"), student("S2", "3.50")), 1, new BigDecimal("3.00"));
+
+        assertTrue(result.get(0).proposed());
+        assertFalse(result.get(0).tieAtCutoff());
+        assertFalse(result.get(1).proposed());
+    }
+
     private RankedStudent student(String id, String gpa) {
         return new RankedStudent(id, 1, "Batch A", id, id + "@example.edu",
                 new BigDecimal(gpa), 0, false, false);

@@ -8,14 +8,29 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 // Facade pattern: coordinates confirming awards, releasing the result period,
 // preparing payment checks, and notifying observers (such as EmailNotificationService).
 public final class ScholarshipSelectionFacade {
-    private final List<SelectionObserver> observers = new ArrayList<>();
+    private static final Logger LOGGER = Logger.getLogger(ScholarshipSelectionFacade.class.getName());
 
-    public ScholarshipSelectionFacade() {
-        observers.add(new EmailNotificationService());
+    private final List<SelectionObserver> observers;
+    private final Executor background;
+
+    // "background" runs the notifications on another thread, so staff do not wait for the mail server.
+    public ScholarshipSelectionFacade(Executor background) {
+        this(background, List.of(new EmailNotificationService()));
+    }
+
+    // Lets unit tests supply their own observers.
+    ScholarshipSelectionFacade(Executor background, List<SelectionObserver> observers) {
+        this.background = background;
+        this.observers = observers;
     }
 
     // Confirms staff decisions for a selection run, releases the period, and creates pending checks.
@@ -24,7 +39,7 @@ public final class ScholarshipSelectionFacade {
         try (Connection connection = Db.getConnection()) {
             connection.setAutoCommit(false);
             try {
-                String periodCode = requirePendingRunPeriod(connection, runId);
+                String periodCode = requireConfirmableRun(connection, runId);
 
                 // 1. Save each candidate's final decision (SELECTED or NOT_SELECTED).
                 List<Long> candidateIds = findRunCandidateIds(connection, runId);
@@ -75,25 +90,24 @@ public final class ScholarshipSelectionFacade {
                     statement.executeUpdate();
                 }
 
-                // 5. Notify observers (sends award emails and writes to email_logs).
-                for (SelectionObserver observer : observers) {
-                    observer.onAwardsConfirmed(connection, runId);
-                }
-
                 connection.commit();
             } catch (SQLException | RuntimeException ex) {
                 rollback(connection, ex);
                 throw ex;
             }
         }
+
+        // 5. After the commit, notify observers (sends award emails and writes to email_logs).
+        notifyObservers(observer -> observer.onAwardsConfirmed(runId));
     }
 
     // Marks a payment check as PREPARED and notifies observers to send the collection email.
     public void markCheckPrepared(long checkId, long staffId) throws SQLException {
+        long candidateId;
         try (Connection connection = Db.getConnection()) {
             connection.setAutoCommit(false);
             try {
-                long candidateId = findPendingCheckCandidateId(connection, checkId);
+                candidateId = findPendingCheckCandidateId(connection, checkId);
 
                 String updateSql = "UPDATE payment_checks "
                         + "SET status = 'PREPARED', prepared_by = ?, prepared_at = CURRENT_TIMESTAMP "
@@ -104,10 +118,46 @@ public final class ScholarshipSelectionFacade {
                     statement.executeUpdate();
                 }
 
-                for (SelectionObserver observer : observers) {
-                    observer.onCheckPrepared(connection, candidateId);
-                }
+                connection.commit();
+            } catch (SQLException | RuntimeException ex) {
+                rollback(connection, ex);
+                throw ex;
+            }
+        }
+        notifyObservers(observer -> observer.onCheckPrepared(candidateId));
+    }
 
+    // Queues one background task per observer. The award is already saved, so a failed notification is
+    // logged and never undoes it.
+    void notifyObservers(Consumer<SelectionObserver> notification) {
+        for (SelectionObserver observer : observers) {
+            try {
+                background.execute(() -> {
+                    try {
+                        notification.accept(observer);
+                    } catch (RuntimeException ex) {
+                        LOGGER.log(Level.WARNING, "A notification failed.", ex);
+                    }
+                });
+            } catch (RejectedExecutionException ex) {
+                LOGGER.log(Level.WARNING, "A notification was skipped because the server is stopping.", ex);
+            }
+        }
+    }
+
+    // Deletes a ranked list that has not been confirmed, so records can be corrected and ranked again.
+    public void discardRun(long runId) throws SQLException {
+        try (Connection connection = Db.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                requireRunStatus(findRunForUpdate(connection, runId)[1]);
+                for (String table : List.of("selection_exceptions", "candidates", "selection_runs")) {
+                    String sql = "DELETE FROM " + table + " WHERE run_id = ?";
+                    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                        statement.setLong(1, runId);
+                        statement.executeUpdate();
+                    }
+                }
                 connection.commit();
             } catch (SQLException | RuntimeException ex) {
                 rollback(connection, ex);
@@ -116,18 +166,48 @@ public final class ScholarshipSelectionFacade {
         }
     }
 
-    private String requirePendingRunPeriod(Connection connection, long runId) throws SQLException {
-        String sql = "SELECT period_code, status FROM selection_runs WHERE run_id = ?";
+    // Checks that a run can be confirmed and returns its period code.
+    // FOR UPDATE locks the run and its period until commit, so if two staff members confirm at the
+    // same moment, the second one waits and then sees that the period is already released.
+    private String requireConfirmableRun(Connection connection, long runId) throws SQLException {
+        String[] run = findRunForUpdate(connection, runId);
+        String periodCode = run[0];
+        String sql = "SELECT status FROM result_periods WHERE period_code = ? FOR UPDATE";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, periodCode);
+            try (ResultSet result = statement.executeQuery()) {
+                result.next();
+                requireConfirmable(run[1], result.getString("status"), periodCode);
+            }
+        }
+        return periodCode;
+    }
+
+    // Awards can be confirmed once per result period, even if the period was ranked several times.
+    static void requireConfirmable(String runStatus, String periodStatus, String periodCode) {
+        requireRunStatus(runStatus);
+        if (!"IMPORTED".equals(periodStatus)) {
+            throw new IllegalArgumentException("Awards for " + periodCode
+                    + " were already confirmed in another run. Discard this run.");
+        }
+    }
+
+    private static void requireRunStatus(String runStatus) {
+        if (!"REVIEW_PENDING".equals(runStatus)) {
+            throw new IllegalArgumentException("This selection run has already been confirmed.");
+        }
+    }
+
+    // Returns the period code and status of a run, and locks the run until the transaction ends.
+    private String[] findRunForUpdate(Connection connection, long runId) throws SQLException {
+        String sql = "SELECT period_code, status FROM selection_runs WHERE run_id = ? FOR UPDATE";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, runId);
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) {
                     throw new IllegalArgumentException("The selection run was not found.");
                 }
-                if (!"REVIEW_PENDING".equals(result.getString("status"))) {
-                    throw new IllegalArgumentException("This selection run has already been confirmed.");
-                }
-                return result.getString("period_code");
+                return new String[] {result.getString("period_code"), result.getString("status")};
             }
         }
     }

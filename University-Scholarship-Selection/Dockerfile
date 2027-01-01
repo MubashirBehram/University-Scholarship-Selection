@@ -23,6 +23,9 @@ COPY scripts/start-tomcat-container.sh /usr/local/bin/start-tomcat-container
 
 RUN chmod 755 /usr/local/bin/start-tomcat-container
 
+# Keep Java inside the memory limit of small free hosting plans.
+ENV CATALINA_OPTS="-XX:MaxRAMPercentage=60"
+
 EXPOSE 80
 
 ENTRYPOINT ["/usr/local/bin/start-tomcat-container"]

@@ -13,8 +13,12 @@ public final class FaqSocketClient {
     }
 
     public static String ask(String question) throws IOException {
+        return ask(question, FaqSocketServer.DEFAULT_PORT);
+    }
+
+    static String ask(String question, int port) throws IOException {
         // Connect to the FAQ server on this computer.
-        try (Socket socket = new Socket("127.0.0.1", FaqSocketServer.DEFAULT_PORT)) {
+        try (Socket socket = new Socket("127.0.0.1", port)) {
             socket.setSoTimeout(3000);
             BufferedWriter writer = new BufferedWriter(
                     new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8));

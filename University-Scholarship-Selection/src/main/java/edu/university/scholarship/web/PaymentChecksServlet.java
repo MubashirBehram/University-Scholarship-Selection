@@ -15,11 +15,19 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executor;
 
 // Displays payment checks for selected scholarship recipients and marks checks as prepared (/staff/checks).
 @WebServlet("/staff/checks")
 public class PaymentChecksServlet extends HttpServlet {
-    private final ScholarshipSelectionFacade facade = new ScholarshipSelectionFacade();
+    private ScholarshipSelectionFacade facade;
+
+    @Override
+    public void init() {
+        // Emails are sent on the background thread created by RankingExecutorListener.
+        facade = new ScholarshipSelectionFacade(
+                (Executor) getServletContext().getAttribute(RankingExecutorListener.EMAIL_EXECUTOR_ATTRIBUTE));
+    }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -62,7 +70,7 @@ public class PaymentChecksServlet extends HttpServlet {
 
         try {
             facade.markCheckPrepared(checkId, staffId);
-            Web.flash(request, "success", "Payment check marked as prepared and collection notice logged.");
+            Web.flash(request, "success", "Payment check marked as prepared. The collection email is being sent.");
         } catch (IllegalArgumentException ex) {
             Web.flash(request, "error", ex.getMessage());
         } catch (Exception ex) {

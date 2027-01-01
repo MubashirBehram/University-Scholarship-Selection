@@ -1,5 +1,6 @@
 package edu.university.scholarship.workflow;
 
+import edu.university.scholarship.config.Db;
 import jakarta.mail.Authenticator;
 import jakarta.mail.Message;
 import jakarta.mail.MessagingException;
@@ -22,7 +23,7 @@ public final class EmailNotificationService implements SelectionObserver {
     private static final Logger LOGGER = Logger.getLogger(EmailNotificationService.class.getName());
 
     @Override
-    public void onAwardsConfirmed(Connection connection, long runId) {
+    public void onAwardsConfirmed(long runId) {
         String sql = "SELECT c.candidate_id, s.full_name, s.email, b.batch_name, r.period_code "
                 + "FROM candidates c "
                 + "JOIN selection_runs r ON r.run_id = c.run_id "
@@ -30,7 +31,8 @@ public final class EmailNotificationService implements SelectionObserver {
                 + "JOIN batches b ON b.batch_id = c.batch_id "
                 + "WHERE c.run_id = ? AND c.decision = 'SELECTED'";
 
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection = Db.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, runId);
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {
@@ -56,7 +58,7 @@ public final class EmailNotificationService implements SelectionObserver {
     }
 
     @Override
-    public void onCheckPrepared(Connection connection, long candidateId) {
+    public void onCheckPrepared(long candidateId) {
         String sql = "SELECT s.full_name, s.email, b.batch_name, r.period_code "
                 + "FROM candidates c "
                 + "JOIN selection_runs r ON r.run_id = c.run_id "
@@ -64,7 +66,8 @@ public final class EmailNotificationService implements SelectionObserver {
                 + "JOIN batches b ON b.batch_id = c.batch_id "
                 + "WHERE c.candidate_id = ?";
 
-        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection = Db.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, candidateId);
             try (ResultSet result = statement.executeQuery()) {
                 if (result.next()) {
@@ -143,6 +146,10 @@ public final class EmailNotificationService implements SelectionObserver {
         props.put("mail.smtp.host", host);
         props.put("mail.smtp.port", port);
         props.put("mail.smtp.starttls.enable", "true");
+        // Give up after 10 seconds, so an unreachable mail server cannot block the email thread.
+        props.put("mail.smtp.connectiontimeout", "10000");
+        props.put("mail.smtp.timeout", "10000");
+        props.put("mail.smtp.writetimeout", "10000");
 
         Session session;
         if (user != null && !user.isBlank() && password != null) {

@@ -1,38 +1,47 @@
 package edu.university.scholarship.web;
 
-import edu.university.scholarship.config.ScholarshipRecordsDao;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.sql.SQLException;
-import java.util.Locale;
+import java.util.HashMap;
+import java.util.Map;
 
-// Handles the Manage Records page (/staff/records) using ScholarshipRecordsDao.
+// Handles the Manage Records page (/staff/records): list, add, edit, and delete for
+// students, results, scholarship rules, batches, and result periods.
+//
+// GET  ?view=students            shows the list and an empty "add" form
+// GET  ?view=students&edit=ID    shows the list and the form filled in for that record
+// POST view, action, ...         action is add, edit, or delete
 @WebServlet("/staff/records")
 public class ScholarshipRecordsServlet extends HttpServlet {
-    // Easy-to-edit limits for student results and scholarship rules.
-    private static final int MIN_SLOTS = 1;
-    private static final int MAX_SLOTS = 100;
-    private static final BigDecimal MAX_GPA = new BigDecimal("4.00");
-
-    private final ScholarshipRecordsDao recordsDao = new ScholarshipRecordsDao();
+    private final RecordsService records = new RecordsService();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+        String view = readView(request);
+        Map<String, String> form = new HashMap<>();
+        String editId = Web.parameter(request, "edit");
         try {
-            request.setAttribute("batches", recordsDao.findBatches());
-            request.setAttribute("periods", recordsDao.findPeriods());
+            if (!editId.isEmpty()) {
+                Map<String, String> record = records.find(view, editId);
+                if (record == null) {
+                    throw new IllegalArgumentException("That record no longer exists.");
+                }
+                form = record;
+                // "edit_id" tells records.jsp that the form is in edit mode.
+                form.put("edit_id", editId);
+            }
+        } catch (IllegalArgumentException ex) {
+            Web.flash(request, "error", ex.getMessage());
         } catch (SQLException ex) {
-            throw new ServletException("Unable to load batches and result periods. Check the database.", ex);
+            throw new ServletException("Unable to load the record. Check the database.", ex);
         }
-        request.setAttribute("csrfToken", Web.csrfToken(request.getSession()));
-        Web.consumeFlash(request);
-        request.getRequestDispatcher("/WEB-INF/views/staff/records.jsp").forward(request, response);
+        showPage(request, response, view, form);
     }
 
     @Override
@@ -44,127 +53,75 @@ public class ScholarshipRecordsServlet extends HttpServlet {
             return;
         }
 
-        // 2. Run whichever form was submitted on records.jsp.
+        // 2. Run the submitted action for the current tab.
+        String view = readView(request);
         String action = Web.parameter(request, "action");
+        Map<String, String> fields = readFields(request);
         try {
-            if ("add-student-result".equals(action)) {
-                addStudentResult(request);
-            } else if ("save-rule".equals(action)) {
-                saveRule(request);
-            } else if ("add-batch".equals(action)) {
-                addBatch(request);
-            } else if ("add-period".equals(action)) {
-                addPeriod(request);
-            } else {
-                throw new IllegalArgumentException("Choose a valid records action.");
-            }
-            Web.flash(request, "success", "The scholarship record was saved.");
+            String done = switch (action) {
+                case "add" -> {
+                    records.add(view, fields);
+                    yield "added";
+                }
+                case "edit" -> {
+                    records.edit(view, Web.parameter(request, "edit_id"), fields);
+                    yield "updated";
+                }
+                case "delete" -> {
+                    records.delete(view, Web.parameter(request, "delete_id"));
+                    yield "deleted";
+                }
+                default -> throw new IllegalArgumentException("Choose a valid records action.");
+            };
+            Web.flash(request, "success", "The " + RecordsService.nameOf(view) + " was " + done + ".");
+            response.sendRedirect(request.getContextPath() + "/staff/records?view=" + view);
         } catch (IllegalArgumentException ex) {
-            Web.flash(request, "error", ex.getMessage());
+            showError(request, response, view, action, ex.getMessage());
         } catch (SQLException ex) {
-            if ("23000".equals(ex.getSQLState())) {
-                Web.flash(request, "error",
-                        "The record conflicts with an existing student, batch, or result period.");
-            } else {
+            String conflict = Web.conflictMessage(ex);
+            if (conflict == null) {
                 throw new ServletException("Unable to save the scholarship record. Check the database.", ex);
             }
+            showError(request, response, view, action, conflict);
         }
-
-        response.sendRedirect(request.getContextPath() + "/staff/records");
     }
 
-    private void addStudentResult(HttpServletRequest request) throws SQLException {
-        String studentId = Web.parameter(request, "studentId");
-        String fullName = Web.parameter(request, "fullName");
-        String email = Web.parameter(request, "email").toLowerCase(Locale.ROOT);
-
-        if (!studentId.matches("[A-Za-z0-9-]{2,32}")) {
-            throw new IllegalArgumentException("Student ID must be 2-32 letters, numbers, or hyphens.");
-        }
-        if (fullName.length() < 2 || fullName.length() > 120
-                || !fullName.matches("[\\p{L}][\\p{L} .'-]{1,119}")) {
-            throw new IllegalArgumentException("Enter a valid student name between 2 and 120 characters.");
-        }
-        if (!Web.validEmail(email)) {
-            throw new IllegalArgumentException("Enter a valid student email address.");
-        }
-
-        long batchId = parsePositiveLong(Web.parameter(request, "batchId"), "batch");
-        String periodCode = parsePeriodCode(request);
-        BigDecimal gpa = parseGpa(Web.parameter(request, "gpa"), "GPA");
-
-        recordsDao.addStudentResult(studentId, batchId, fullName, email, periodCode, gpa);
+    // Shows the page again with the error and, for add and edit, everything the user typed.
+    private void showError(HttpServletRequest request, HttpServletResponse response,
+            String view, String action, String message) throws ServletException, IOException {
+        Web.flash(request, "error", message);
+        showPage(request, response, view, "delete".equals(action) ? new HashMap<>() : readFields(request));
     }
 
-    private void saveRule(HttpServletRequest request) throws SQLException {
-        int slots;
+    private void showPage(HttpServletRequest request, HttpServletResponse response,
+            String view, Map<String, String> form) throws ServletException, IOException {
+        String search = Web.parameter(request, "q");
         try {
-            slots = Integer.parseInt(Web.parameter(request, "slots"));
-        } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException(
-                    "Scholarship slots must be a whole number from " + MIN_SLOTS + " to " + MAX_SLOTS + ".");
+            // The forms need batches and periods for their drop-down lists on every tab.
+            request.setAttribute("batches", records.list("batches", ""));
+            request.setAttribute("periods", records.list("periods", ""));
+            request.setAttribute(view, records.list(view, search));
+        } catch (SQLException ex) {
+            throw new ServletException("Unable to load the scholarship records. Check the database.", ex);
         }
-        if (slots < MIN_SLOTS || slots > MAX_SLOTS) {
-            throw new IllegalArgumentException(
-                    "Scholarship slots must be a whole number from " + MIN_SLOTS + " to " + MAX_SLOTS + ".");
-        }
-
-        long batchId = parsePositiveLong(Web.parameter(request, "batchId"), "batch");
-        String periodCode = parsePeriodCode(request);
-        BigDecimal minimumGpa = parseGpa(Web.parameter(request, "minimumGpa"), "Minimum GPA");
-
-        recordsDao.saveScholarshipRule(batchId, periodCode, slots, minimumGpa);
+        request.setAttribute("view", view);
+        request.setAttribute("search", search);
+        request.setAttribute("form", form);
+        request.setAttribute("csrfToken", Web.csrfToken(request.getSession()));
+        Web.consumeFlash(request);
+        request.getRequestDispatcher("/WEB-INF/views/staff/records.jsp").forward(request, response);
     }
 
-    private void addBatch(HttpServletRequest request) throws SQLException {
-        String batchName = Web.parameter(request, "batchName");
-        String programName = Web.parameter(request, "programName");
-        if (!batchName.matches("[A-Za-z0-9][A-Za-z0-9._-]{1,79}")) {
-            throw new IllegalArgumentException("Batch name must be 2-80 letters, numbers, or hyphens.");
+    private Map<String, String> readFields(HttpServletRequest request) {
+        Map<String, String> fields = new HashMap<>();
+        for (String name : request.getParameterMap().keySet()) {
+            fields.put(name, Web.parameter(request, name));
         }
-        if (programName.length() < 2 || programName.length() > 120) {
-            throw new IllegalArgumentException("Program name must be 2-120 characters.");
-        }
-        recordsDao.addBatch(batchName, programName);
+        return fields;
     }
 
-    private void addPeriod(HttpServletRequest request) throws SQLException {
-        String periodCode = parsePeriodCode(request);
-        recordsDao.addPeriod(periodCode);
-    }
-
-    private long parsePositiveLong(String value, String fieldName) {
-        try {
-            long number = Long.parseLong(value);
-            if (number > 0) {
-                return number;
-            }
-        } catch (NumberFormatException ex) {
-            // Fall through to the error message below.
-        }
-        throw new IllegalArgumentException("Choose a valid " + fieldName + ".");
-    }
-
-    private String parsePeriodCode(HttpServletRequest request) {
-        String periodCode = Web.parameter(request, "periodCode");
-        if (!periodCode.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,31}")) {
-            throw new IllegalArgumentException("Choose a valid result period.");
-        }
-        return periodCode;
-    }
-
-    private BigDecimal parseGpa(String value, String fieldName) {
-        try {
-            BigDecimal number = new BigDecimal(value);
-            boolean validScale = number.scale() <= 2;
-            boolean inRange = number.compareTo(BigDecimal.ZERO) >= 0 && number.compareTo(MAX_GPA) <= 0;
-            if (validScale && inRange) {
-                return number;
-            }
-        } catch (NumberFormatException ex) {
-            // Fall through to the error message below.
-        }
-        throw new IllegalArgumentException(
-                fieldName + " must be a number from 0.00 to 4.00 with at most two decimals.");
+    private String readView(HttpServletRequest request) {
+        String view = Web.parameter(request, "view");
+        return RecordsService.isResource(view) ? view : "students";
     }
 }

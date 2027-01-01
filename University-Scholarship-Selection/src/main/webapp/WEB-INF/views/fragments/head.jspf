@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="University scholarship candidate ranking and student record management">
   <title><c:out value="${pageTitle}" default="University Scholarship Office"/></title>
-  <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/site.css?v=faq-socket">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/site.css?v=final-2027">
 </head>
 <body>
 <header class="site-header">
@@ -16,14 +16,16 @@
   </a>
   <nav aria-label="Main navigation">
     <a href="${pageContext.request.contextPath}/">Home</a>
-    <a href="${pageContext.request.contextPath}/chatbot">FAQ assistant</a>
+    <a href="${pageContext.request.contextPath}/chatbot">FAQ</a>
     <a href="${pageContext.request.contextPath}/contact">Contact</a>
     <c:choose>
       <c:when test="${not empty sessionScope.staffId}">
-        <a href="${pageContext.request.contextPath}/staff/dashboard">Staff dashboard</a>
-        <a href="${pageContext.request.contextPath}/staff/records">Manage records</a>
-        <a href="${pageContext.request.contextPath}/staff/checks">Payment checks</a>
+        <a href="${pageContext.request.contextPath}/staff/dashboard">Dashboard</a>
+        <a href="${pageContext.request.contextPath}/staff/records">Records</a>
+        <a href="${pageContext.request.contextPath}/staff/checks">Checks</a>
         <a href="${pageContext.request.contextPath}/staff/messages">Messages</a>
+        <a href="${pageContext.request.contextPath}/staff/api">REST API</a>
+        <a href="${pageContext.request.contextPath}/staff/account">My account</a>
         <form class="nav-form" method="post" action="${pageContext.request.contextPath}/logout">
           <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
           <button class="nav-link" type="submit">Sign out</button>

@@ -101,5 +101,17 @@
       </c:choose>
     </div>
   </form>
+  <c:if test="${runStatus == 'REVIEW_PENDING'}">
+    <details class="confirm-delete">
+      <summary>Discard this run</summary>
+      <form method="post" action="${pageContext.request.contextPath}/staff/candidates">
+        <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
+        <input type="hidden" name="runId" value="<c:out value='${runId}'/>">
+        <input type="hidden" name="action" value="discard">
+        <p>Discard run #<c:out value="${runId}"/>? The ranked list is deleted. Students and results are kept, so you can rank again.</p>
+        <button class="button danger-button" type="submit">Discard run</button>
+      </form>
+    </details>
+  </c:if>
 </section>
 <%@ include file="../fragments/foot.jspf" %>

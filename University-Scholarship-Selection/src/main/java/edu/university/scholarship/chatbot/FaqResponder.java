@@ -25,12 +25,12 @@ public final class FaqResponder {
                     + "Students tied at the cutoff are included in the proposed list for staff review.";
         }
         if (text.contains("email") || text.contains("notification") || text.contains("notify")) {
-            return "Award notifications are not active in this version. Staff review proposed candidates "
-                    + "before any award is confirmed.";
+            return "Selected students are emailed when staff confirm the awards, and again when their payment "
+                    + "check is ready to collect.";
         }
         if (text.contains("check") || text.contains("payment") || text.contains("collect")) {
-            return "Payment-check preparation is not active in this version. Please contact the scholarship "
-                    + "office for payment questions.";
+            return "Staff prepare one payment check for each confirmed recipient. Collect it from the scholarship "
+                    + "office with your university ID card after you receive the collection email.";
         }
         if (text.contains("login") || text.contains("sign in") || text.contains("signin")
                 || text.contains("account") || text.contains("register")) {

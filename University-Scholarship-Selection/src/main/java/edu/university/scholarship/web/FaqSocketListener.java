@@ -20,7 +20,8 @@ public class FaqSocketListener implements ServletContextListener {
             // Start the socket server when Tomcat starts this web application.
             server = new FaqSocketServer(FaqSocketServer.DEFAULT_PORT);
         } catch (IOException ex) {
-            throw new IllegalStateException("Unable to start the local FAQ socket server on port "
+            // The rest of the portal still works. FaqChatServlet tells users the FAQ service is unavailable.
+            LOGGER.log(Level.SEVERE, "Unable to start the local FAQ socket server on port "
                     + FaqSocketServer.DEFAULT_PORT + ".", ex);
         }
     }

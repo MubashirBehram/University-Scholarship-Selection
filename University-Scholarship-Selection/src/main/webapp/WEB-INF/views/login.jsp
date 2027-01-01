@@ -21,12 +21,12 @@
     </c:if>
     <form method="post" action="${pageContext.request.contextPath}/login" novalidate>
       <input type="hidden" name="_csrf" value="<c:out value='${csrfToken}'/>">
-      <label for="email">Work email</label>
-      <input id="email" name="email" type="email" autocomplete="username" maxlength="254"
-             value="<c:out value='${emailValue}'/>" aria-invalid="${not empty emailError}"
-             <c:if test="${not empty emailError}">aria-describedby="email-error"</c:if> required>
-      <c:if test="${not empty emailError}">
-        <p class="field-error" id="email-error" role="alert"><c:out value="${emailError}"/></p>
+      <label for="login">Username or work email</label>
+      <input id="login" name="login" type="text" autocomplete="username" autocapitalize="none" maxlength="254"
+             value="<c:out value='${loginValue}'/>" aria-invalid="${not empty loginNameError}"
+             <c:if test="${not empty loginNameError}">aria-describedby="login-error"</c:if> required>
+      <c:if test="${not empty loginNameError}">
+        <p class="field-error" id="login-error" role="alert"><c:out value="${loginNameError}"/></p>
       </c:if>
       <label for="password">Password</label>
       <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128"

@@ -1,22 +1,20 @@
 package edu.university.scholarship.web;
 
-import edu.university.scholarship.config.Db;
-import edu.university.scholarship.security.PasswordUtil;
+import edu.university.scholarship.config.StaffUser;
+import edu.university.scholarship.config.StaffUserDao;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.util.Arrays;
+import java.sql.SQLException;
 import java.util.Locale;
 
 // Handles staff sign-in (/login) and sign-out (/logout).
 @WebServlet(urlPatterns = {"/login", "/logout"})
 public class AuthServlet extends HttpServlet {
+    private final StaffUserDao staffUsers = new StaffUserDao();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -48,56 +46,45 @@ public class AuthServlet extends HttpServlet {
             return;
         }
 
-        // 3. Validate fields strictly in order: check work email first, then password.
-        String email = Web.parameter(request, "email").toLowerCase(Locale.ROOT);
+        // 3. Validate fields in order: username or email first, then password.
+        String login = Web.parameter(request, "login").toLowerCase(Locale.ROOT);
         String password = request.getParameter("password");
 
-        if (!Web.validStaffEmail(email)) {
-            request.setAttribute("emailError",
-                    "Work email must be at least 12 characters and a valid email address.");
-            showLoginPage(request, response, email);
+        if (!Web.validUsername(login) && !Web.validStaffEmail(login)) {
+            request.setAttribute("loginNameError", "Enter your username (letters and numbers) or your full work email.");
+            showLoginPage(request, response, login);
             return;
         }
         if (!Web.validPassword(password)) {
-            request.setAttribute("passwordError",
-                    "Password must be 12-128 characters with uppercase and lowercase letters, a number, and a symbol.");
-            showLoginPage(request, response, email);
+            request.setAttribute("passwordError", Web.PASSWORD_RULE);
+            showLoginPage(request, response, login);
             return;
         }
 
         // 4. Look up the staff account and verify the hashed password.
-        String sql = "SELECT staff_id, full_name, password_hash FROM staff_users WHERE email = ?";
-        char[] passwordChars = password.toCharArray();
-        try (Connection connection = Db.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, email);
-
-            try (ResultSet result = statement.executeQuery()) {
-                if (!result.next() || !PasswordUtil.verify(passwordChars, result.getString("password_hash"))) {
-                    request.setAttribute("loginError", "The email or password was not recognized.");
-                    showLoginPage(request, response, email);
-                    return;
-                }
-
-                // 5. Login succeeded: start a fresh session ID and save staff info.
-                request.changeSessionId();
-                request.getSession().setAttribute("staffId", result.getLong("staff_id"));
-                request.getSession().setAttribute("staffName", result.getString("full_name"));
-                request.getSession().removeAttribute("csrfToken");
+        try {
+            StaffUser user = staffUsers.authenticate(login, password);
+            if (user == null) {
+                request.setAttribute("loginError", "The username, email, or password was not recognized.");
+                showLoginPage(request, response, login);
+                return;
             }
 
+            // 5. Login succeeded: start a fresh session ID and save staff info.
+            request.changeSessionId();
+            request.getSession().setAttribute("staffId", user.id());
+            request.getSession().setAttribute("staffName", user.fullName());
+            request.getSession().removeAttribute("csrfToken");
             response.sendRedirect(request.getContextPath() + "/staff/dashboard");
-        } catch (Exception ex) {
+        } catch (SQLException ex) {
             throw new ServletException("Unable to sign in. Check the database configuration and try again.", ex);
-        } finally {
-            Arrays.fill(passwordChars, '\0');
         }
     }
 
-    private void showLoginPage(HttpServletRequest request, HttpServletResponse response, String email)
+    private void showLoginPage(HttpServletRequest request, HttpServletResponse response, String login)
             throws ServletException, IOException {
         request.setAttribute("csrfToken", Web.csrfToken(request.getSession()));
-        request.setAttribute("emailValue", email);
+        request.setAttribute("loginValue", login);
         request.getRequestDispatcher("/WEB-INF/views/login.jsp").forward(request, response);
     }
 }

@@ -30,6 +30,15 @@
         <p class="field-error" id="fullName-error" role="alert"><c:out value="${fullNameError}"/></p>
       </c:if>
 
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" minlength="4" maxlength="30"
+             value="<c:out value='${usernameValue}'/>" aria-invalid="${not empty usernameError}"
+             aria-describedby="username-help" required>
+      <p class="field-help" id="username-help">4-30 characters, with both letters and numbers. Example: ayesha24</p>
+      <c:if test="${not empty usernameError}">
+        <p class="field-error" id="username-error" role="alert"><c:out value="${usernameError}"/></p>
+      </c:if>
+
       <label for="email">Work email</label>
       <input id="email" name="email" type="email" autocomplete="email" minlength="12" maxlength="254"
              value="<c:out value='${emailValue}'/>" aria-invalid="${not empty emailError}"

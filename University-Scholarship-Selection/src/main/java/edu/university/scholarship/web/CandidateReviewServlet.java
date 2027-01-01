@@ -17,11 +17,19 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.Executor;
 
 // Displays a selection run (/staff/candidates?runId=...) and lets staff confirm final awards.
 @WebServlet("/staff/candidates")
 public class CandidateReviewServlet extends HttpServlet {
-    private final ScholarshipSelectionFacade facade = new ScholarshipSelectionFacade();
+    private ScholarshipSelectionFacade facade;
+
+    @Override
+    public void init() {
+        // Emails are sent on the background thread created by RankingExecutorListener.
+        facade = new ScholarshipSelectionFacade(
+                (Executor) getServletContext().getAttribute(RankingExecutorListener.EMAIL_EXECUTOR_ATTRIBUTE));
+    }
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -81,13 +89,19 @@ public class CandidateReviewServlet extends HttpServlet {
         }
 
         try {
+            if ("discard".equals(Web.parameter(request, "action"))) {
+                facade.discardRun(runId);
+                Web.flash(request, "success", "Run #" + runId + " was discarded.");
+                response.sendRedirect(request.getContextPath() + "/staff/dashboard");
+                return;
+            }
             facade.confirmSelectionRun(runId, staffId, selectedIds);
             Web.flash(request, "success",
-                    "Awards confirmed, result period released, and payment checks queued.");
+                    "Awards confirmed, result period released, and payment checks queued. Award emails are being sent in the background.");
         } catch (IllegalArgumentException ex) {
             Web.flash(request, "error", ex.getMessage());
         } catch (Exception ex) {
-            throw new ServletException("Unable to confirm the selection run.", ex);
+            throw new ServletException("Unable to update the selection run.", ex);
         }
 
         response.sendRedirect(request.getContextPath() + "/staff/candidates?runId=" + runId);

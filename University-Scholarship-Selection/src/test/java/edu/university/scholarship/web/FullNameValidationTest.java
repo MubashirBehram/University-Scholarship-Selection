@@ -7,9 +7,8 @@ import org.junit.Test;
 
 public class FullNameValidationTest {
     @Test
-    public void acceptsNamesWithLettersAndCommonPunctuation() {
+    public void acceptsNamesWithLettersAndSpaces() {
         assertTrue(Web.validFullName("Ayesha Behram"));
-        assertTrue(Web.validFullName("Amina O'Neil"));
         assertTrue(Web.validFullName("Élodie Martin"));
     }
 
@@ -17,6 +16,14 @@ public class FullNameValidationTest {
     public void rejectsNamesThatContainNumbersOrOnlyDigits() {
         assertFalse(Web.validFullName("123456789012"));
         assertFalse(Web.validFullName("Ayesha Behram2"));
+    }
+
+    @Test
+    public void rejectsPunctuationAndExtraSpaces() {
+        assertFalse(Web.validFullName("Amina O'Neil Khan"));
+        assertFalse(Web.validFullName("Ayesha-Behram Khan"));
+        assertFalse(Web.validFullName("Ayesha  Behram"));
+        assertFalse(Web.validFullName(null));
     }
 
     @Test

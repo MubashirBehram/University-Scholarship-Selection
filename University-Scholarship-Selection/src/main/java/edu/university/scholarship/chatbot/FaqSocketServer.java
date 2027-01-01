@@ -11,6 +11,8 @@ import java.net.Socket;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -19,9 +21,16 @@ public final class FaqSocketServer implements AutoCloseable {
     private static final int MAX_QUESTION_LENGTH = 250;
     private static final int CLIENT_TIMEOUT_MILLIS = 3000;
     private static final Logger LOGGER = Logger.getLogger(FaqSocketServer.class.getName());
+    private static final int CLIENT_THREADS = 4;
 
     private final ServerSocket serverSocket;
     private final Thread acceptThread;
+    // Each client is answered on a pool thread, so one slow client does not block the others.
+    private final ExecutorService clientPool = Executors.newFixedThreadPool(CLIENT_THREADS, task -> {
+        Thread thread = new Thread(task, "scholarship-faq-client");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     public FaqSocketServer(int port) throws IOException {
         // Bind to this computer only, so other devices cannot connect to the FAQ service.
@@ -37,10 +46,10 @@ public final class FaqSocketServer implements AutoCloseable {
 
     private void acceptClients() {
         while (!serverSocket.isClosed()) {
-            Socket client;
             try {
                 // Wait for a client, just like ServerSocket.accept() in the lab example.
-                client = serverSocket.accept();
+                Socket client = serverSocket.accept();
+                clientPool.execute(() -> handleClient(client));
             } catch (SocketException ex) {
                 if (!serverSocket.isClosed()) {
                     LOGGER.log(Level.SEVERE, "FAQ socket server stopped unexpectedly.", ex);
@@ -50,15 +59,17 @@ public final class FaqSocketServer implements AutoCloseable {
                 LOGGER.log(Level.SEVERE, "FAQ socket server could not accept a client.", ex);
                 return;
             }
+        }
+    }
 
-            try (client) {
-                client.setSoTimeout(CLIENT_TIMEOUT_MILLIS);
-                respond(client);
-            } catch (SocketTimeoutException ex) {
-                LOGGER.log(Level.FINE, "FAQ socket client timed out.", ex);
-            } catch (IOException ex) {
-                LOGGER.log(Level.WARNING, "Unable to process an FAQ socket request.", ex);
-            }
+    private void handleClient(Socket client) {
+        try (client) {
+            client.setSoTimeout(CLIENT_TIMEOUT_MILLIS);
+            respond(client);
+        } catch (SocketTimeoutException ex) {
+            LOGGER.log(Level.FINE, "FAQ socket client timed out.", ex);
+        } catch (IOException ex) {
+            LOGGER.log(Level.WARNING, "Unable to process an FAQ socket request.", ex);
         }
     }
 
@@ -84,6 +95,7 @@ public final class FaqSocketServer implements AutoCloseable {
         serverSocket.close();
         try {
             acceptThread.join(CLIENT_TIMEOUT_MILLIS);
+            clientPool.shutdown();
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new IOException("Interrupted while stopping the FAQ socket server.", ex);

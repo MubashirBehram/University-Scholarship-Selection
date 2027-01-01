@@ -64,12 +64,19 @@
             <arg value="edu.university.scholarship.workflow.TopNPerBatchStrategyTest"/>
             <arg value="edu.university.scholarship.web.PasswordValidationTest"/>
             <arg value="edu.university.scholarship.web.FullNameValidationTest"/>
+            <arg value="edu.university.scholarship.web.RecordValidatorTest"/>
+            <arg value="edu.university.scholarship.workflow.ConfirmAwardsRuleTest"/>
+            <arg value="edu.university.scholarship.web.UsernameValidationTest"/>
+            <arg value="edu.university.scholarship.web.ApiRequestTest"/>
+            <arg value="edu.university.scholarship.security.PasswordUtilTest"/>
+            <arg value="edu.university.scholarship.chatbot.FaqResponderTest"/>
+            <arg value="edu.university.scholarship.chatbot.FaqSocketTest"/>
+            <arg value="edu.university.scholarship.workflow.BackgroundNotificationTest"/>
         </java>
     </target>
 
     <target name="help">
         <echo>Run "ant clean war" to build the WAR file in dist.</echo>
         <echo>Run "ant test" to compile and execute the JUnit tests.</echo>
-        <echo>This milestone contains the instructor-required 40 percent scope.</echo>
     </target>
 </project>

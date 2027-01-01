@@ -1,10 +1,9 @@
 package edu.university.scholarship.workflow;
 
-import java.sql.Connection;
-
-// Observer pattern: notified when staff confirm scholarship awards or prepare a payment check.
+// Observer pattern: notified after staff confirm scholarship awards or prepare a payment check.
+// The change is already saved at this point, and the methods run on a background thread.
 public interface SelectionObserver {
-    void onAwardsConfirmed(Connection connection, long runId);
+    void onAwardsConfirmed(long runId);
 
-    void onCheckPrepared(Connection connection, long candidateId);
+    void onCheckPrepared(long candidateId);
 }

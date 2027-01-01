@@ -778,6 +778,127 @@ tbody tr:last-child td {
   margin-top: 16px;
 }
 
+/* Manage records: tabs, list with form, row actions */
+.tabs {
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.tabs > a {
+  border-bottom: 3px solid transparent;
+  padding: 10px 0;
+}
+.tabs > a[aria-current="page"] {
+  border-color: var(--green);
+  color: var(--ink);
+}
+.records-layout {
+  align-items: start;
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+}
+.records-layout .form-card {
+  padding: 24px;
+}
+.search-bar {
+  margin-bottom: 18px;
+}
+.search-bar label {
+  margin-top: 0;
+}
+.search-bar div {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  max-width: 480px;
+}
+input[readonly] {
+  background: #f0f3f1;
+  color: #526258;
+}
+.row-actions {
+  min-width: 150px;
+}
+.row-actions .table-link {
+  margin-right: 14px;
+}
+.confirm-delete {
+  display: inline-block;
+  vertical-align: top;
+}
+.confirm-delete summary {
+  color: var(--danger);
+  cursor: pointer;
+  font-weight: 700;
+}
+.confirm-delete form {
+  max-width: 240px;
+  padding: 8px 0;
+}
+.confirm-delete p {
+  margin: 0 0 10px;
+}
+.danger-button {
+  background: var(--danger);
+  color: #fff;
+}
+.danger-button:hover {
+  background: #7f2f26;
+}
+
+.field-help {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 5px 0 0;
+}
+.row-form {
+  display: inline-block;
+  margin-right: 14px;
+}
+.link-button {
+  background: none;
+  border: 0;
+  color: var(--green);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  padding: 0;
+}
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* REST API page */
+.code {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 13px;
+}
+.api-address {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 110px minmax(0, 1fr);
+}
+.api-output {
+  background: #f8faf8;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  margin: 0;
+  max-height: 440px;
+  min-height: 160px;
+  overflow: auto;
+  padding: 14px;
+}
+
+@media (max-width: 1040px) {
+  .records-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 820px) {
   .hero {
     gap: 35px;

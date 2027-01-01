@@ -7,6 +7,7 @@ USE university_scholarship;
 CREATE TABLE IF NOT EXISTS staff_users (
   staff_id BIGINT PRIMARY KEY AUTO_INCREMENT,
   full_name VARCHAR(120) NOT NULL,
+  username VARCHAR(30) NULL UNIQUE,
   email VARCHAR(254) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -42,6 +43,7 @@ CREATE TABLE IF NOT EXISTS student_results (
   period_code VARCHAR(32) NOT NULL,
   gpa DECIMAL(4, 2) NOT NULL,
   CONSTRAINT uq_result_student_period UNIQUE (student_id, period_code),
+  INDEX idx_student_results_period (period_code),
   CONSTRAINT ck_result_gpa CHECK (gpa >= 0 AND gpa <= 4),
   CONSTRAINT fk_results_student FOREIGN KEY (student_id) REFERENCES students(student_id),
   CONSTRAINT fk_results_period FOREIGN KEY (period_code) REFERENCES result_periods(period_code)
@@ -83,6 +85,7 @@ CREATE TABLE IF NOT EXISTS candidates (
   proposed BOOLEAN NOT NULL DEFAULT FALSE,
   decision ENUM('PENDING', 'SELECTED', 'NOT_SELECTED') NOT NULL DEFAULT 'PENDING',
   CONSTRAINT uq_candidate_run_student UNIQUE (run_id, student_id),
+  INDEX idx_candidates_run_batch (run_id, batch_id, batch_rank),
   CONSTRAINT fk_candidate_run FOREIGN KEY (run_id) REFERENCES selection_runs(run_id),
   CONSTRAINT fk_candidate_student FOREIGN KEY (student_id) REFERENCES students(student_id),
   CONSTRAINT fk_candidate_batch FOREIGN KEY (batch_id) REFERENCES batches(batch_id)
@@ -117,6 +120,7 @@ CREATE TABLE IF NOT EXISTS email_logs (
   error_message VARCHAR(500) NULL,
   sent_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_candidate_email_type UNIQUE (candidate_id, email_type),
+  INDEX idx_email_logs_candidate (candidate_id, sent_at),
   CONSTRAINT fk_email_candidate FOREIGN KEY (candidate_id) REFERENCES candidates(candidate_id)
 );
 
@@ -126,9 +130,6 @@ CREATE TABLE IF NOT EXISTS contact_messages (
   sender_email VARCHAR(254) NOT NULL,
   subject VARCHAR(160) NOT NULL,
   message_body TEXT NOT NULL,
+  resolved BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-
-CREATE INDEX IF NOT EXISTS idx_student_results_period ON student_results(period_code);
-CREATE INDEX IF NOT EXISTS idx_candidates_run_batch ON candidates(run_id, batch_id, batch_rank);
-CREATE INDEX IF NOT EXISTS idx_email_logs_candidate ON email_logs(candidate_id, sent_at);

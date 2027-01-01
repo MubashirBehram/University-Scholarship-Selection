@@ -9,13 +9,16 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-// Creates a shared thread pool when Tomcat starts and shuts it down cleanly when Tomcat stops.
-// CandidateRankingServlet uses this pool to rank multiple batches at the same time.
+// Creates the background threads when Tomcat starts and shuts them down cleanly when Tomcat stops.
+// - Ranking pool: CandidateRankingServlet ranks several batches at the same time.
+// - Email thread: award and check emails are sent after the page has already answered the user.
 @WebListener
 public class RankingExecutorListener implements ServletContextListener {
     public static final String EXECUTOR_ATTRIBUTE = RankingExecutorListener.class.getName() + ".executor";
+    public static final String EMAIL_EXECUTOR_ATTRIBUTE = RankingExecutorListener.class.getName() + ".email";
 
-    private ExecutorService executor;
+    private ExecutorService rankingPool;
+    private ExecutorService emailThread;
 
     @Override
     public void contextInitialized(ServletContextEvent event) {
@@ -23,19 +26,30 @@ public class RankingExecutorListener implements ServletContextListener {
         int cpuCores = Runtime.getRuntime().availableProcessors();
         int threadCount = Math.max(2, Math.min(cpuCores, 8));
 
-        AtomicInteger threadNumber = new AtomicInteger(1);
-        ThreadFactory threadFactory = task -> {
-            Thread thread = new Thread(task, "scholarship-ranking-" + threadNumber.getAndIncrement());
-            thread.setDaemon(true);
-            return thread;
-        };
-
-        executor = Executors.newFixedThreadPool(threadCount, threadFactory);
-        event.getServletContext().setAttribute(EXECUTOR_ATTRIBUTE, executor);
+        rankingPool = Executors.newFixedThreadPool(threadCount, daemonThreads("scholarship-ranking-"));
+        emailThread = Executors.newSingleThreadExecutor(daemonThreads("scholarship-email-"));
+        event.getServletContext().setAttribute(EXECUTOR_ATTRIBUTE, rankingPool);
+        event.getServletContext().setAttribute(EMAIL_EXECUTOR_ATTRIBUTE, emailThread);
     }
 
     @Override
     public void contextDestroyed(ServletContextEvent event) {
+        stop(rankingPool);
+        stop(emailThread);
+    }
+
+    // Names each thread, so it is easy to find in the Tomcat log or a debugger.
+    private static ThreadFactory daemonThreads(String namePrefix) {
+        AtomicInteger threadNumber = new AtomicInteger(1);
+        return task -> {
+            Thread thread = new Thread(task, namePrefix + threadNumber.getAndIncrement());
+            thread.setDaemon(true);
+            return thread;
+        };
+    }
+
+    // Lets running tasks finish for up to 5 seconds, then interrupts them.
+    private static void stop(ExecutorService executor) {
         if (executor == null) {
             return;
         }

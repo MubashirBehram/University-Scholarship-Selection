@@ -51,7 +51,7 @@ taglib prefix="c" uri="jakarta.tags.core" %>
       <li><span>01</span> Maintain result records</li>
       <li><span>02</span> Configure batch scholarship rules</li>
       <li><span>03</span> Rank eligible candidates</li>
-      <li><span>04</span> Review rankings and cutoff ties</li>
+      <li><span>04</span> Confirm awards and notify students</li>
     </ol>
   </aside>
 </section>
@@ -69,7 +69,7 @@ taglib prefix="c" uri="jakarta.tags.core" %>
       <span class="feature-number">01</span>
       <h3>Batch-based selection</h3>
       <p>
-        Apply each batch's scholarship slots and eligibility rule to released
+        Apply each batch's scholarship slots and eligibility rule to imported
         result records.
       </p>
     </article>

@@ -28,17 +28,21 @@ public final class TopNPerBatchStrategy implements ScholarshipSelectionStrategy 
                 .reversed()
                 .thenComparing(RankedStudent::studentId));
 
-        // Step 3: Find the cutoff GPA (the GPA of the student in the last slot).
-        BigDecimal cutoffGpa = null;
-        if (eligible.size() >= slots) {
-            cutoffGpa = eligible.get(slots - 1).gpa();
+        // Step 3: Find the cutoff GPA (the GPA of the student in the last slot). It is a tie only if the
+        // next student, who has no slot, has the same GPA.
+        BigDecimal tiedGpa = null;
+        if (eligible.size() > slots) {
+            BigDecimal cutoffGpa = eligible.get(slots - 1).gpa();
+            if (eligible.get(slots).gpa().compareTo(cutoffGpa) == 0) {
+                tiedGpa = cutoffGpa;
+            }
         }
 
         // Step 4: Build the ranked list with rank number, cutoff-tie, and proposed flags.
         List<RankedStudent> ranked = new ArrayList<>();
         for (int i = 0; i < eligible.size(); i++) {
             RankedStudent student = eligible.get(i);
-            boolean tieAtCutoff = cutoffGpa != null && student.gpa().compareTo(cutoffGpa) == 0;
+            boolean tieAtCutoff = tiedGpa != null && student.gpa().compareTo(tiedGpa) == 0;
             boolean proposed = (i < slots) || tieAtCutoff;
 
             ranked.add(new RankedStudent(

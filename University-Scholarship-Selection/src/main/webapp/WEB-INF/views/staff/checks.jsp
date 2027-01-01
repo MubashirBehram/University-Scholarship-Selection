@@ -12,7 +12,7 @@
 </section>
 
 <c:if test="${not empty flashMessage}">
-  <div class="notice ${flashType}" role="status"><c:out value="${flashMessage}"/></div>
+  <div class="notice ${flashType}" role="${flashType == 'error' ? 'alert' : 'status'}"><c:out value="${flashMessage}"/></div>
 </c:if>
 
 <section class="dashboard-section">
