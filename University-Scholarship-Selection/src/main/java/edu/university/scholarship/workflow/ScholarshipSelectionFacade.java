@@ -247,8 +247,9 @@ public final class ScholarshipSelectionFacade {
         return ids;
     }
 
+    // FOR UPDATE makes a second staff member wait, so the same check cannot send two emails.
     private long findPendingCheckCandidateId(Connection connection, long checkId) throws SQLException {
-        String sql = "SELECT candidate_id, status FROM payment_checks WHERE check_id = ?";
+        String sql = "SELECT candidate_id, status FROM payment_checks WHERE check_id = ? FOR UPDATE";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, checkId);
             try (ResultSet result = statement.executeQuery()) {

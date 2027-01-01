@@ -66,5 +66,6 @@ Each marking criterion, where it is in the code, how to show it, and questions y
 
 - **Strategy:** `TopNPerBatchStrategy` is the ranking rule and can be replaced.
 - **Facade:** `ScholarshipSelectionFacade` hides the steps of confirming awards behind one method.
-- **Observer:** `EmailNotificationService` is told when awards are confirmed.
-- **DAO:** keeps SQL out of the servlets.
+- **MVC:** servlets are the controllers, JSP pages are the views, and the DAO, service, and workflow classes are the model.
+- **Observer:** `EmailNotificationService` is told when awards are confirmed or a check is prepared, and sends the emails.
+- **DAO:** `ScholarshipRecordsDao` and `StaffUserDao` hold the SQL for records and staff accounts. The ranking, review, checks, and messages servlets run their own queries.
