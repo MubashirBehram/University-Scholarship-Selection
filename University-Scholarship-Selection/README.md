@@ -64,6 +64,8 @@ Vercel builds the `Dockerfile` and runs it as a container. TiDB Cloud Starter su
    - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM`, if award emails should be sent.
 4. Deploy. The build also runs the unit tests and stops if one fails.
 
+`vercel.json` runs the app in Singapore (`sin1`), the same region as the database, so pages load faster.
+
 The first visit after a quiet period takes a few seconds while the container starts. Signing in again may be needed after that. Use synthetic data only.
 
 ### Open in Apache NetBeans
